@@ -1,0 +1,6 @@
+{
+  "appId": "com.walthrust.rentreceipts",
+  "appName": "Rent Receipts",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}

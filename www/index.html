@@ -1,0 +1,270 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b5d63"><title>Rent Receipts</title>
+<style>
+/* VOICE work: a landlord's money tool, sober and exact
+   IDEA a carbon-copy rent receipt book: numbered slips, a stub ledger beneath
+   PICTURE the live receipt slip itself, drawn large as paper
+   COLOUR white ground, ink #14161a, deep teal #0b5d63, rule grey, paid green tint
+   TYPE Libre Caslon Text for the slip heading and figures + Inter for everything else
+   LAYOUT laptop: form left, sticky receipt right; phone: form, then slip, sticky total bar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e7eeee);--mute:light-dark(#5b6470,#93a3a6);--rule:light-dark(#dfe3e6,#24353a);--teal:light-dark(#0b5d63,#5cc3c9);--tealsoft:light-dark(#e6f1f1,#12292c);--paper:light-dark(#fffdf8,#f4f1e8);--paperink:#1b1d21;--panel:light-dark(#f7f9f9,#111d20);--red:light-dark(#a3261b,#ff8a7d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Roboto,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(32px,4.4vw,46px)/1.05 Georgia,"Noto Serif",serif;letter-spacing:-.02em;margin:0 0 6px}
+.lede{color:var(--mute);margin:0;max-width:62ch}
+.grid{display:grid;gap:28px;grid-template-columns:minmax(0,1fr);margin-top:22px}
+@media(min-width:860px){.grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}.slipcol{position:sticky;top:16px;align-self:start}}
+fieldset{border:1px solid var(--rule);border-radius:10px;padding:14px 16px 16px;margin:0 0 16px;background:var(--panel)}
+legend{font-weight:600;padding:0 6px;font-size:15px}
+.row{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+label{display:block;font-size:14px;font-weight:500;margin-top:10px}
+label small{color:var(--mute);font-weight:400}
+input,select,textarea{display:block;width:100%;margin-top:4px;font:16px system-ui,Roboto,sans-serif;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 28%,transparent);border-radius:7px;padding:10px 11px;min-height:44px}
+textarea{min-height:64px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.money{position:relative}.money input{padding-left:24px}.money::before{content:"$";position:absolute;left:11px;bottom:11px;color:var(--mute)}
+button{font:600 15px system-ui,Roboto,sans-serif;border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer;border:1px solid var(--teal);background:var(--bg);color:var(--teal)}
+button.primary{background:var(--teal);color:var(--bg)}
+button:hover{filter:brightness(1.08)}button:active{transform:translateY(1px)}
+button.link{border:0;background:none;min-height:36px;padding:0 6px;color:var(--teal)}
+button.del{color:var(--red)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.status{font-size:14px;min-height:20px;margin-top:8px;color:var(--teal)}
+.status.err{color:var(--red)}
+.slip{background:var(--paper);color:var(--paperink);border-radius:4px;padding:26px 24px 22px;box-shadow:0 1px 0 #0000000d,0 8px 22px -14px #00000059;position:relative;border-top:6px solid #0b5d63;font-size:15px}
+.slip::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:10px;background:radial-gradient(circle at 6px 0,transparent 5px,var(--paper) 5.5px) 0 0/12px 10px repeat-x}
+.slip h2{font:700 26px/1.1 Georgia,"Noto Serif",serif;margin:0;letter-spacing:-.01em}
+.sliphead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;border-bottom:1px solid #d9d4c6;padding-bottom:12px}
+.no{font:400 15px Georgia,"Noto Serif",serif;text-align:right;white-space:nowrap}
+.no b{display:block;font-size:20px;color:#0b5d63}
+.from{color:#4c5258;font-size:14px;margin-top:4px;overflow-wrap:anywhere}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:14px 0}
+.kv dt{color:#62686f;font-size:14px}.kv dd{margin:0;overflow-wrap:anywhere}
+.lines{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.lines td{padding:7px 0;border-bottom:1px solid #e6e1d4}
+.lines td:last-child{text-align:right;white-space:nowrap;padding-left:12px}
+.lines tr.tot td{border-bottom:2px solid #1b1d21;font-weight:600}
+.paid{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:12px;background:#e3f0ee;border-radius:6px;padding:10px 12px}
+.paid span{font-size:14px;color:#2f4f4f}
+.paid b{font:700 clamp(26px,4vw,32px)/1 Georgia,"Noto Serif",serif;white-space:nowrap}
+.bal{margin-top:8px;font-size:14px;text-align:right}
+.bal.due{color:#a3261b;font-weight:600}
+.sig{margin-top:22px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end}
+.sig .name{font:italic 22px Georgia,"Noto Serif",serif;border-bottom:1px solid #1b1d21;min-width:200px;padding:0 4px 2px}
+.sig small{display:block;color:#62686f;font-size:13px;margin-top:4px}
+.empty{color:#9a9488}
+.ledger{margin-top:8px}
+.ledger h2{font:700 26px/1.1 Georgia,"Noto Serif",serif;margin:0 0 4px}
+.scroll{overflow-x:auto}
+table.hist{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+.hist th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;border-bottom:1px solid var(--rule);padding:8px 6px}
+.hist td{border-bottom:1px solid var(--rule);padding:8px 6px;vertical-align:middle}
+.hist td.num{text-align:right;white-space:nowrap}.hist th.num{text-align:right}
+.bar{position:sticky;bottom:0;z-index:5;display:none;justify-content:space-between;align-items:center;gap:10px;background:var(--bg);border-top:1px solid var(--rule);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.bar b{font:700 20px Georgia,"Noto Serif",serif;white-space:nowrap}
+@media(max-width:859px){.bar{display:flex}}
+@media(max-width:600px){.slip{padding:20px 16px 18px}.hist{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px}.stack td.num{text-align:right}}
+@media print{.noprint{display:none!important}.grid{display:block}.slip{box-shadow:none}}
+</style></head><body>
+
+<div class="band"><div class="wrap">
+  <h1>Rent receipts</h1>
+  <p class="lede">Fill in the payment, check the slip, then save it as a PDF or copy it to text your tenant. Each saved receipt gets the next number and goes into your ledger below.</p>
+
+  <div class="grid">
+    <form id="f" class="noprint" autocomplete="on">
+      <fieldset><legend>Landlord</legend>
+        <div class="row">
+          <label>Name or company<input id="llName" placeholder="Jane Owner"></label>
+          <label>Phone or email <small>(optional)</small><input id="llContact" placeholder="(555) 010-2244"></label>
+        </div>
+        <label>Mailing address <small>(optional)</small><input id="llAddr" placeholder="12 Main St, Queens, NY 11101"></label>
+      </fieldset>
+
+      <fieldset><legend>Tenant and property</legend>
+        <div class="row">
+          <label>Tenant name<input id="tenant" placeholder="John Renter"></label>
+          <label>Unit <small>(optional)</small><input id="unit" placeholder="Apt 2R"></label>
+        </div>
+        <label>Rental property address<input id="prop" placeholder="45-10 Example Ave, Queens, NY 11103"></label>
+      </fieldset>
+
+      <fieldset><legend>Payment</legend>
+        <div class="row">
+          <label>Date received<input id="date" type="date"></label>
+          <label>Receipt no.<input id="no" inputmode="text"></label>
+        </div>
+        <div class="row">
+          <label>Rent period from<input id="from" type="date"></label>
+          <label>to<input id="to" type="date"></label>
+        </div>
+        <div class="row">
+          <label class="money">Rent due<input id="rent" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label>
+          <label class="money">Late fee <small>(optional)</small><input id="late" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label>
+        </div>
+        <div class="row">
+          <label>Other charge <small>(optional)</small><input id="otherLabel" placeholder="e.g. Parking"></label>
+          <label class="money">Amount<input id="other" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label>
+        </div>
+        <div class="row">
+          <label class="money">Amount paid<input id="paid" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Same as total"></label>
+          <label>Method<select id="method"><option>Cash</option><option>Check</option><option>Money order</option><option>Zelle</option><option>Venmo</option><option>Cash App</option><option>Bank transfer</option><option>Card</option><option>Other</option></select></label>
+        </div>
+        <label>Check no. or reference <small>(optional)</small><input id="ref" placeholder="e.g. #1042"></label>
+        <label>Notes <small>(optional)</small><textarea id="notes" placeholder="e.g. Partial payment; balance due by the 15th"></textarea></label>
+      </fieldset>
+
+      <fieldset><legend>Signed by</legend>
+        <div class="row">
+          <label>Name<input id="signer" placeholder="Jane Owner"></label>
+          <label>Title<select id="title"><option>Landlord</option><option>Owner</option><option>Property manager</option><option>Agent</option></select></label>
+        </div>
+      </fieldset>
+
+      <div class="actions">
+        <button type="submit" class="primary" id="saveBtn">Save and share PDF</button>
+        <button type="button" id="copyBtn">Share as text</button>
+        <button type="button" id="newBtn">New receipt</button>
+      </div>
+      <div class="status" id="status" role="status"></div>
+      <p class="note">Includes what New York's rent receipt rule (RPL §235-e) asks for: date, amount, premises, period covered, and the signer's name and title. Not legal advice.</p>
+    </form>
+
+    <div class="slipcol">
+      <article class="slip" id="slip" aria-label="Receipt preview"></article>
+    </div>
+  </div>
+</div></div>
+
+<div class="band noprint" style="padding-top:8px"><div class="wrap ledger">
+  <h2>Ledger</h2>
+  <p class="note" id="ledgerNote">Loading your saved receipts…</p>
+  <div class="scroll"><table class="hist stack" id="hist" hidden>
+    <thead><tr><th>No.</th><th>Date</th><th>Tenant</th><th>Period</th><th class="num">Paid</th><th></th></tr></thead>
+    <tbody id="histBody"></tbody>
+  </table></div>
+</div></div>
+
+<div class="bar noprint" id="bar"><span>Paid <b id="barAmt">$0.00</b></span><button class="primary" type="button" id="barSave">Save + share</button></div>
+
+<script src="lib/jspdf.umd.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const F=["llName","llContact","llAddr","tenant","unit","prop","date","no","from","to","rent","late","otherLabel","other","paid","method","ref","notes","signer","title"];
+const KEEP=["llName","llContact","llAddr","tenant","unit","prop","rent","signer","title","method"];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const usd=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n||0);
+const num=v=>{const n=parseFloat(v);return isFinite(n)&&n>0?Math.round(n*100)/100:0};
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const nice=s=>{if(!s)return"";const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})};
+const SK="rentReceipts.v1",PK="rentReceipts.profile";
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+let receipts=load(SK,[]),editingId=null,dirtyNo=false;
+const Cap=window.Capacitor,P=Cap&&Cap.Plugins||{};
+const native=!!(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform());
+const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=no;r.readAsDataURL(blob)});
+async function sharePdf(name,blob){
+  if(native&&P.Filesystem&&P.Share){const w=await P.Filesystem.writeFile({path:name,data:await b64(blob),directory:"CACHE"});await P.Share.share({title:name,dialogTitle:"Send or save receipt",files:[w.uri]});return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+
+const read=()=>{const o={};F.forEach(k=>o[k]=$(k).value.trim());return o};
+const write=o=>F.forEach(k=>{if(o[k]!==undefined)$(k).value=o[k]});
+const calc=o=>{const rent=num(o.rent),late=num(o.late),other=num(o.other),total=Math.round((rent+late+other)*100)/100;const paid=o.paid===""?total:num(o.paid);return{rent,late,other,total,paid,bal:Math.round((total-paid)*100)/100}};
+const period=o=>o.from&&o.to?nice(o.from)+" – "+nice(o.to):o.from?"From "+nice(o.from):"";
+
+function nextNo(){const y=new Date().getFullYear();let max=0;receipts.forEach(r=>{const m=/^(\d{4})-(\d+)$/.exec(r.no||"");if(m&&+m[1]===y)max=Math.max(max,+m[2])});return y+"-"+String(max+1).padStart(3,"0")}
+function defaults(){const t=new Date();$("date").value=ymd(t);$("from").value=ymd(new Date(t.getFullYear(),t.getMonth(),1));$("to").value=ymd(new Date(t.getFullYear(),t.getMonth()+1,0));if(!dirtyNo)$("no").value=nextNo()}
+
+function render(){
+  const o=read(),c=calc(o),E=v=>v?esc(v):'<span class="empty">—</span>';
+  const lines=[["Rent"+(period(o)?" for "+period(o):""),c.rent]];
+  if(c.late)lines.push(["Late fee",c.late]);
+  if(c.other)lines.push([o.otherLabel||"Other charge",c.other]);
+  $("slip").innerHTML=`<div class="sliphead"><div><h2>Rent Receipt</h2><div class="from">${E(o.llName)}${o.llAddr?"<br>"+esc(o.llAddr):""}${o.llContact?"<br>"+esc(o.llContact):""}</div></div><div class="no">Receipt no.<b>${E(o.no)}</b>${E(nice(o.date))}</div></div>
+  <dl class="kv"><dt>Received from</dt><dd>${E(o.tenant)}</dd><dt>Premises</dt><dd>${E([o.prop,o.unit].filter(Boolean).join(", "))}</dd><dt>Period</dt><dd>${E(period(o))}</dd><dt>Paid by</dt><dd>${esc(o.method)}${o.ref?" · "+esc(o.ref):""}</dd></dl>
+  <table class="lines">${lines.map(l=>`<tr><td>${esc(l[0])}</td><td>${usd(l[1])}</td></tr>`).join("")}<tr class="tot"><td>Total due</td><td>${usd(c.total)}</td></tr></table>
+  <div class="paid"><span>Amount received</span><b>${usd(c.paid)}</b></div>
+  <div class="bal ${c.bal>0?"due":""}">${c.bal>0?"Balance remaining "+usd(c.bal):c.bal<0?"Credit "+usd(-c.bal):"Paid in full"}</div>
+  ${o.notes?`<p style="margin:12px 0 0;font-size:14px">${esc(o.notes)}</p>`:""}
+  <div class="sig"><div><div class="name">${E(o.signer)}</div><small>Received by · ${esc(o.title)}</small></div></div>`;
+  $("barAmt").textContent=usd(c.paid);
+}
+
+function asText(o){const c=calc(o);return [`RENT RECEIPT No. ${o.no}`,`Date: ${nice(o.date)}`,`Received from: ${o.tenant}`,`Premises: ${[o.prop,o.unit].filter(Boolean).join(", ")}`,`Period: ${period(o)}`,`Rent: ${usd(c.rent)}`,c.late?`Late fee: ${usd(c.late)}`:"",c.other?`${o.otherLabel||"Other"}: ${usd(c.other)}`:"",`Total due: ${usd(c.total)}`,`Amount received: ${usd(c.paid)} (${o.method}${o.ref?" "+o.ref:""})`,c.bal>0?`Balance remaining: ${usd(c.bal)}`:"Paid in full",o.notes?`Notes: ${o.notes}`:"",`Received by: ${o.signer}, ${o.title}`,o.llName?`${o.llName}${o.llContact?" · "+o.llContact:""}`:""].filter(Boolean).join("\n")}
+
+function pdf(o){
+  const {jsPDF}=window.jspdf;const d=new jsPDF({unit:"pt",format:"letter"}),c=calc(o),L=60,R=552;let y=70;
+  d.setDrawColor(11,93,99);d.setLineWidth(5);d.line(L,44,R,44);
+  d.setFont("times","bold");d.setFontSize(26);d.text("Rent Receipt",L,y+8);
+  d.setFont("helvetica","normal");d.setFontSize(10);d.text("Receipt no.",R,y-6,{align:"right"});
+  d.setFont("helvetica","bold");d.setFontSize(14);d.setTextColor(11,93,99);d.text(o.no||"",R,y+10,{align:"right"});d.setTextColor(20);
+  d.setFont("helvetica","normal");d.setFontSize(10);d.text(nice(o.date),R,y+24,{align:"right"});
+  y+=30;[o.llName,o.llAddr,o.llContact].filter(Boolean).forEach(t=>{d.text(t,L,y);y+=13});
+  y=Math.max(y,128)+10;d.setDrawColor(210);d.setLineWidth(.8);d.line(L,y,R,y);y+=24;
+  const kv=[["Received from",o.tenant],["Premises",[o.prop,o.unit].filter(Boolean).join(", ")],["Period",period(o)],["Payment method",o.method+(o.ref?"  ·  "+o.ref:"")]];
+  d.setFontSize(11);kv.forEach(([k,v])=>{d.setTextColor(100);d.text(k,L,y);d.setTextColor(20);const w=d.splitTextToSize(v||"—",R-L-120);d.text(w,L+120,y);y+=16*w.length+4});
+  y+=10;const rows=[["Rent"+(period(o)?" for "+period(o):""),c.rent]];if(c.late)rows.push(["Late fee",c.late]);if(c.other)rows.push([o.otherLabel||"Other charge",c.other]);
+  rows.forEach(([k,v])=>{d.text(k,L,y);d.text(usd(v),R,y,{align:"right"});y+=8;d.line(L,y,R,y);y+=16});
+  d.setFont("helvetica","bold");d.text("Total due",L,y);d.text(usd(c.total),R,y,{align:"right"});y+=8;d.setDrawColor(20);d.setLineWidth(1.5);d.line(L,y,R,y);y+=20;
+  d.setFillColor(227,240,238);d.rect(L,y,R-L,40,"F");d.setFont("helvetica","normal");d.text("Amount received",L+12,y+25);d.setFont("times","bold");d.setFontSize(20);d.text(usd(c.paid),R-12,y+27,{align:"right"});y+=58;
+  d.setFont("helvetica",c.bal>0?"bold":"normal");d.setFontSize(11);if(c.bal>0)d.setTextColor(163,38,27);d.text(c.bal>0?"Balance remaining "+usd(c.bal):c.bal<0?"Credit "+usd(-c.bal):"Paid in full",R,y,{align:"right"});d.setTextColor(20);y+=24;
+  if(o.notes){d.setFont("helvetica","normal");const w=d.splitTextToSize("Notes: "+o.notes,R-L);d.text(w,L,y);y+=14*w.length+10}
+  y+=40;d.setFont("times","italic");d.setFontSize(18);d.text(o.signer||"",L+4,y);d.setDrawColor(20);d.setLineWidth(.8);d.line(L,y+6,L+240,y+6);
+  d.setFont("helvetica","normal");d.setFontSize(9);d.setTextColor(100);d.text("Received by  ·  "+o.title,L,y+20);
+  return d.output("blob");
+}
+
+const status=(m,err)=>{$("status").textContent=m;$("status").className="status"+(err?" err":"")};
+function validate(o){if(!o.tenant)return"Add the tenant's name.";if(!o.prop)return"Add the property address.";if(!num(o.rent)&&!num(o.paid))return"Add the rent amount.";if(!o.signer)return"Add who is signing.";if(!o.no)return"Add a receipt number.";return""}
+const fname=o=>("Rent receipt "+o.no+" "+o.tenant).replace(/[^\w .-]+/g,"").replace(/\s+/g," ").trim()+".pdf";
+
+async function save(){
+  const o=read(),bad=validate(o);if(bad){status(bad,true);return}
+  const dup=receipts.find(r=>r.no===o.no&&r.id!==editingId);if(dup){status("Receipt "+o.no+" already exists. Change the number or open that one from the ledger.",true);return}
+  const c=calc(o),rec={...o,total:c.total,paidAmt:c.paid,saved:Date.now()};
+  rec.id=editingId||("r"+Date.now());editingId=rec.id;dirtyNo=true;
+  receipts=receipts.filter(r=>r.id!==rec.id).concat(rec);
+  const p={};KEEP.forEach(k=>p[k]=o[k]);
+  if(!store(SK,receipts)||!store(PK,p)){status("Couldn't save on this phone (storage full or blocked).",true);return}
+  ledger();
+  let blob;try{blob=pdf(o)}catch(err){status("Receipt saved, but the PDF couldn't be made. Use Share as text.",true);return}
+  try{await sharePdf(fname(o),blob);status("Receipt "+o.no+" saved.")}
+  catch(err){const m=String(err&&err.message||err);status(/cancel/i.test(m)?"Receipt "+o.no+" saved. Sharing cancelled.":"Receipt saved. Sharing failed: "+m,!/cancel/i.test(m))}
+}
+
+function newReceipt(){const keep={};KEEP.forEach(k=>keep[k]=$(k).value);F.forEach(k=>{if(!KEEP.includes(k))$(k).value=""});write(keep);if(!$("method").value)$("method").value="Cash";editingId=null;dirtyNo=false;defaults();render();status("")}
+
+function ledger(){
+  const list=[...receipts].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.no||"").localeCompare(a.no||""));
+  $("hist").hidden=!list.length;
+  const total=list.reduce((s,r)=>s+(r.paidAmt||0),0);
+  $("ledgerNote").textContent=list.length?`${list.length} receipt${list.length>1?"s":""} · ${usd(total)} received`:"No receipts yet. Saved receipts appear here so you can reopen or re-download them.";
+  $("histBody").innerHTML=list.map(r=>`<tr><td data-l="No.">${esc(r.no)}</td><td data-l="Date">${esc(nice(r.date))}</td><td data-l="Tenant">${esc(r.tenant)}${r.unit?", "+esc(r.unit):""}</td><td data-l="Period">${esc(period(r))}</td><td data-l="Paid" class="num">${usd(r.paidAmt)}</td><td><button class="link" data-open="${esc(r.id)}">Open</button><button class="link del" data-del="${esc(r.id)}">Delete</button></td></tr>`).join("");
+  if(!editingId&&!dirtyNo)$("no").value=nextNo(),render();
+}
+
+$("histBody").addEventListener("click",async e=>{
+  const op=e.target.closest("[data-open]"),del=e.target.closest("[data-del]");
+  if(op){const r=receipts.find(x=>x.id===op.dataset.open);if(!r)return;write(r);editingId=r.id;dirtyNo=true;render();status("Editing receipt "+r.no+". Save to update it or download the PDF again.");window.scrollTo({top:0,behavior:"smooth"})}
+  if(del){const b=del;if(b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent="Confirm delete";setTimeout(()=>{b.dataset.confirm="";b.textContent="Delete"},4000);return}
+    const id=b.dataset.del;receipts=receipts.filter(r=>r.id!==id);store(SK,receipts);ledger();
+    if(editingId===id)newReceipt()}
+});
+
+$("f").addEventListener("input",e=>{if(e.target.id==="no")dirtyNo=true;render()});
+$("f").addEventListener("submit",e=>{e.preventDefault();save()});
+$("barSave").addEventListener("click",save);
+$("newBtn").addEventListener("click",newReceipt);
+$("copyBtn").addEventListener("click",async()=>{const t=asText(read());try{if(native&&P.Share){await P.Share.share({title:"Rent receipt",text:t,dialogTitle:"Send receipt"})}else{await navigator.clipboard.writeText(t);status("Copied. Paste it into a text or email.")}}catch(e){if(!/cancel/i.test(String(e&&e.message||e)))status("Couldn't share the text.",true)}});
+
+const prof=load(PK,null);if(prof)write(prof);
+defaults();render();ledger();
+}
+</script>
+</body></html>
