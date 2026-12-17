@@ -10,7 +10,21 @@ An app for making numbered rent receipts. Fill in the tenant, property, rent per
 2. Download **Rent-Receipts-APK** at the bottom of the run (a zip holding `app-debug.apk`).
 3. On the phone, unzip it, open the APK, and allow installing from this source when Android asks.
 
-Every push to `main` builds a new APK. You can also start a build from the Actions tab with **Run workflow**.
+Every push to `main` rebuilds the APK. You can also start a build from the Actions tab: **Build Android APK** → **Run workflow**.
+
+## Shared ledger
+
+With Supabase connected, this computer, an Android phone, and an iPhone share one ledger and one series of receipt numbers. Sign in with the same email on each device.
+
+1. Create a project at [supabase.com/dashboard](https://supabase.com/dashboard).
+2. Open **SQL Editor**, paste `supabase/migrations/20261214133000_ledger.sql`, and run it.
+3. Open **Authentication → Sign In / Providers → Email** and turn off **Confirm email**, so a new account can sign in immediately.
+4. Open **Project Settings → API**. Copy the project URL and the anon or publishable key. Keep the service_role key in the dashboard.
+5. Copy `www/config.example.js` to `www/config.js` and paste those two values.
+6. On GitHub, open **Settings → Secrets and variables → Actions** and create `SUPABASE_URL` and `SUPABASE_ANON_KEY` with the same two values.
+7. Push to `main`, or run **Build Android APK** from the Actions tab. Download the new APK from that run and install it again.
+
+Until those values are in place, the app still runs and keeps receipts on that one device only.
 
 ## iPhone (iOS)
 
@@ -21,7 +35,8 @@ The `ios/` folder holds the same app for iPhone. GitHub checks that it builds on
 
 ## Notes
 
-- Receipts are stored only on the phone. Uninstalling the app or clearing its data deletes them.
+- With Supabase connected, receipts live in the shared ledger. Each device also keeps a copy so the list can show while it reloads. Uninstalling the app removes that copy; the shared ledger stays until you delete the receipts.
+- Without Supabase, receipts are stored only on that device. Uninstalling the app or clearing its data deletes them.
 - This is a debug-signed build, fine for personal use. Publishing to the Play Store needs a release signing key.
 
 ## Develop
@@ -31,5 +46,7 @@ npm install
 npm run sync          # copy www/ into the Android project
 npx cap open android  # open in Android Studio
 ```
+
+Copy `www/config.example.js` to `www/config.js` before trying the shared ledger on this computer. The APK build writes that file from the GitHub secrets.
 
 The app itself is `www/index.html`.

@@ -32,6 +32,9 @@ button.link{border:0;background:none;min-height:36px;padding:0 6px;color:var(--t
 button.del{color:var(--red)}
 .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.account{margin-top:18px}
+.who{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.who .note{margin:0}
 .status{font-size:14px;min-height:20px;margin-top:8px;color:var(--teal)}
 .status.err{color:var(--red)}
 .slip{background:var(--paper);color:var(--paperink);border-radius:4px;padding:26px 24px 22px;box-shadow:0 1px 0 #0000000d,0 8px 22px -14px #00000059;position:relative;border-top:6px solid #0b5d63;font-size:15px}
@@ -73,6 +76,27 @@ table.hist{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums
 <div class="band"><div class="wrap">
   <h1>Rent receipts</h1>
   <p class="lede">Fill in the payment, check the slip, then save it as a PDF or copy it to text your tenant. Each saved receipt gets the next number and goes into your ledger below.</p>
+
+  <fieldset class="noprint account" id="accountBox">
+    <legend>Shared ledger</legend>
+    <p class="note" id="localNote">Receipts stay on this device. A connected Supabase project shares one ledger with your phones and this computer.</p>
+    <form id="authForm" hidden autocomplete="on">
+      <p class="note">Use the same email and password on each phone and on this computer. They share one ledger and one series of receipt numbers.</p>
+      <div class="row">
+        <label>Email<input id="authEmail" type="email" autocomplete="username" required></label>
+        <label>Password<input id="authPass" type="password" autocomplete="current-password" required></label>
+      </div>
+      <div class="actions">
+        <button type="submit" class="primary">Sign in</button>
+        <button type="button" id="signUpBtn">Create account</button>
+      </div>
+      <div class="status" id="authStatus" role="status"></div>
+    </form>
+    <div class="who" id="sessionLine" hidden>
+      <p class="note" id="who"></p>
+      <button type="button" id="signOutBtn">Sign out</button>
+    </div>
+  </fieldset>
 
   <div class="grid">
     <form id="f" class="noprint" autocomplete="on">
@@ -151,6 +175,8 @@ table.hist{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums
 <div class="bar noprint" id="bar"><span>Paid <b id="barAmt">$0.00</b></span><button class="primary" type="button" id="barSave">Save + share</button></div>
 
 <script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/supabase.js"></script>
+<script src="config.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -165,7 +191,23 @@ const nice=s=>{if(!s)return"";const[y,m,d]=s.split("-").map(Number);return new D
 const SK="rentReceipts.v1",PK="rentReceipts.profile";
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
-let receipts=load(SK,[]),editingId=null,dirtyNo=false;
+const cfg=window.RENT_RECEIPTS_SUPABASE||{};
+const supabaseUrl=String(cfg.url||"").trim(),supabaseKey=String(cfg.anonKey||"").trim();
+const placeholder=/YOUR_PROJECT|YOUR_ANON/i.test(supabaseUrl+supabaseKey);
+let sb=null,shared=false,uid=null,sessionEmail="",channel=null,pullGen=0,pullTimer=0,saving=false;
+let receipts=[],editingId=null,dirtyNo=false;
+if(supabaseUrl&&supabaseKey&&!placeholder&&window.rentReceiptsCreateClient){
+  try{
+    sb=window.rentReceiptsCreateClient(supabaseUrl,supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:"rentReceipts.auth"}});
+    shared=true;
+  }catch(e){shared=false}
+}
+const cacheKey=()=>shared&&uid?SK+"."+uid:SK;
+const profileKey=()=>shared&&uid?PK+"."+uid:PK;
+const migKey=()=>"rentReceipts.migrated."+uid;
+function toRow(rec){return{id:rec.id,user_id:uid,no:rec.no,date:rec.date||null,payload:rec}}
+function normalize(row){const p=row.payload||{};return Object.assign({},p,{id:row.id||p.id,no:row.no||p.no,date:row.date||p.date||""})}
+function duplicate(error){return !!(error&&(error.code==="23505"||/duplicate key/i.test(error.message||"")||/already exists/i.test(error.details||"")))}
 const Cap=window.Capacitor,P=Cap&&Cap.Plugins||{};
 const native=!!(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform());
 const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=no;r.readAsDataURL(blob)});
@@ -224,27 +266,163 @@ const status=(m,err)=>{$("status").textContent=m;$("status").className="status"+
 function validate(o){if(!o.tenant)return"Add the tenant's name.";if(!o.prop)return"Add the property address.";if(!num(o.rent)&&!num(o.paid))return"Add the rent amount.";if(!o.signer)return"Add who is signing.";if(!o.no)return"Add a receipt number.";return""}
 const fname=o=>("Rent receipt "+o.no+" "+o.tenant).replace(/[^\w .-]+/g,"").replace(/\s+/g," ").trim()+".pdf";
 
+const authMsg=(m,err)=>{$("authStatus").textContent=m||"";$("authStatus").className="status"+(err?" err":"")};
+function authFields(){
+  const email=$("authEmail").value.trim(),password=$("authPass").value;
+  if(!email.includes("@")) return {error:"Add the email address for this ledger."};
+  if(password.length<6) return {error:"Use a password of at least 6 characters."};
+  return {email,password};
+}
+async function pushProfile(p){
+  const {error}=await sb.from("profiles").upsert({user_id:uid,payload:p},{onConflict:"user_id"});
+  return error?error.message:"";
+}
+function formUntouched(){const active=document.activeElement;return !(active&&$("f").contains(active))}
+async function ensureProfile(){
+  const {data,error}=await sb.from("profiles").select("payload").eq("user_id",uid).maybeSingle();
+  if(error||!uid) return;
+  if(data&&data.payload&&Object.keys(data.payload).length){
+    store(profileKey(),data.payload);
+    if(formUntouched()&&!$("llName").value&&!$("tenant").value) write(data.payload);
+    return;
+  }
+  if(localStorage.getItem(migKey()+"p")) return;
+  const cached=load(PK,null);
+  if(!cached) return;
+  await pushProfile(cached);
+  localStorage.setItem(migKey()+"p","1");
+  if(formUntouched()&&!$("llName").value) write(cached);
+}
+async function pullAll(){
+  if(!shared||!uid) return;
+  const gen=++pullGen,mine=uid;
+  let recRes=await sb.from("receipts").select("id,no,date,payload");
+  if(gen!==pullGen||uid!==mine) return;
+  if(recRes.error){status("Couldn't reach the shared ledger. "+recRes.error.message,true);return}
+  let rows=recRes.data||[];
+  if(!rows.length&&!localStorage.getItem(migKey())){
+    const legacy=(load(SK,[])||[]).filter(r=>r&&r.no);
+    if(legacy.length){
+      legacy.forEach(r=>{if(!r.id) r.id="r"+(r.saved||Date.now())});
+      const up=await sb.from("receipts").upsert(legacy.map(toRow),{onConflict:"user_id,id"});
+      if(gen!==pullGen||uid!==mine) return;
+      if(up.error){status("Couldn't move this device's receipts to the shared ledger. "+up.error.message,true);return}
+      recRes=await sb.from("receipts").select("id,no,date,payload");
+      if(gen!==pullGen||uid!==mine) return;
+      if(recRes.error){status("Couldn't reach the shared ledger. "+recRes.error.message,true);return}
+      rows=recRes.data||[];
+      if(!rows.length){status("Couldn't read the receipts back from the shared ledger.",true);return}
+    }
+    localStorage.setItem(migKey(),"1");
+  }
+  receipts=rows.map(normalize);
+  store(cacheKey(),receipts);
+  await ensureProfile();
+  if(gen!==pullGen||uid!==mine) return;
+  ledger();
+}
+function schedulePull(){clearTimeout(pullTimer);pullTimer=setTimeout(pullAll,300)}
+function subscribe(){
+  if(channel) sb.removeChannel(channel);
+  const filter="user_id=eq."+uid;
+  channel=sb.channel("ledger-"+uid+"-"+Math.random().toString(36).slice(2));
+  channel.on("postgres_changes",{event:"*",schema:"public",table:"receipts",filter},schedulePull);
+  channel.on("postgres_changes",{event:"*",schema:"public",table:"profiles",filter},schedulePull);
+  channel.subscribe();
+}
+function paintAccount(){
+  $("localNote").hidden=shared;
+  $("authForm").hidden=!shared||!!uid;
+  $("sessionLine").hidden=!shared||!uid;
+  if(uid) $("who").textContent="Signed in as "+sessionEmail+". This ledger is shared with your other devices.";
+}
+async function applySession(sess){
+  const next=(sess&&sess.user&&sess.user.id)||"";
+  if(next===uid){paintAccount();return}
+  uid=next;
+  sessionEmail=(sess&&sess.user&&sess.user.email)||"";
+  if(channel){sb.removeChannel(channel);channel=null}
+  paintAccount();
+  if(!uid){receipts=[];ledger();return}
+  $("ledgerNote").textContent="Loading the shared ledger…";
+  await pullAll();
+  if(uid===next) subscribe();
+}
+async function signIn(e){
+  e.preventDefault();
+  const fields=authFields();
+  if(fields.error){authMsg(fields.error,true);return}
+  authMsg("Signing in…");
+  const {error}=await sb.auth.signInWithPassword({email:fields.email,password:fields.password});
+  if(error) authMsg(error.message,true); else authMsg("");
+}
+async function signUp(){
+  const fields=authFields();
+  if(fields.error){authMsg(fields.error,true);return}
+  authMsg("Creating the account…");
+  const {data,error}=await sb.auth.signUp({email:fields.email,password:fields.password});
+  if(error){authMsg(error.message,true);return}
+  if(data.session) authMsg("");
+  else authMsg("Check that email for a confirmation link, then sign in.");
+}
+async function signOut(){
+  authMsg("");
+  const {error}=await sb.auth.signOut();
+  if(error) authMsg(error.message,true);
+}
+
 async function save(){
+  if(saving) return;
   const o=read(),bad=validate(o);if(bad){status(bad,true);return}
+  if(shared&&!uid){status("Sign in to save to the shared ledger.",true);return}
   const dup=receipts.find(r=>r.no===o.no&&r.id!==editingId);if(dup){status("Receipt "+o.no+" already exists. Change the number or open that one from the ledger.",true);return}
   const c=calc(o),rec={...o,total:c.total,paidAmt:c.paid,saved:Date.now()};
-  rec.id=editingId||("r"+Date.now());editingId=rec.id;dirtyNo=true;
+  rec.id=editingId||("r"+Date.now());
+  const prev=receipts.slice();
   receipts=receipts.filter(r=>r.id!==rec.id).concat(rec);
   const p={};KEEP.forEach(k=>p[k]=o[k]);
-  if(!store(SK,receipts)||!store(PK,p)){status("Couldn't save on this phone (storage full or blocked).",true);return}
-  ledger();
-  let blob;try{blob=pdf(o)}catch(err){status("Receipt saved, but the PDF couldn't be made. Use Share as text.",true);return}
-  try{await sharePdf(fname(o),blob);status("Receipt "+o.no+" saved.")}
-  catch(err){const m=String(err&&err.message||err);status(/cancel/i.test(m)?"Receipt "+o.no+" saved. Sharing cancelled.":"Receipt saved. Sharing failed: "+m,!/cancel/i.test(m))}
+  saving=true;
+  try{
+    let profileError="";
+    if(shared){
+      const {error}=await sb.from("receipts").upsert(toRow(rec),{onConflict:"user_id,id"});
+      if(error){
+        receipts=prev;
+        status(duplicate(error)?"Receipt "+o.no+" already exists in the shared ledger. Change the number or open that one.":"Couldn't save to the shared ledger. "+error.message,true);
+        return;
+      }
+      profileError=await pushProfile(p);
+      store(cacheKey(),receipts);
+      store(profileKey(),p);
+    }else if(!store(cacheKey(),receipts)||!store(profileKey(),p)){
+      receipts=prev;
+      status("Couldn't save on this device (storage full or blocked).",true);
+      return;
+    }
+    editingId=rec.id;dirtyNo=true;
+    ledger();
+    let blob;try{blob=pdf(o)}catch(err){status("Receipt saved, but the PDF couldn't be made. Use Share as text.",true);return}
+    const where=shared?" to the shared ledger.":".";
+    const extra=profileError?" Landlord details did not sync.":"";
+    try{await sharePdf(fname(o),blob);status("Receipt "+o.no+" saved"+where+extra)}
+    catch(err){const m=String(err&&err.message||err);status(/cancel/i.test(m)?"Receipt "+o.no+" saved. Sharing cancelled.":"Receipt saved. Sharing failed: "+m,!/cancel/i.test(m))}
+  }finally{saving=false}
 }
 
 function newReceipt(){const keep={};KEEP.forEach(k=>keep[k]=$(k).value);F.forEach(k=>{if(!KEEP.includes(k))$(k).value=""});write(keep);if(!$("method").value)$("method").value="Cash";editingId=null;dirtyNo=false;defaults();render();status("")}
 
 function ledger(){
+  if(shared&&!uid){
+    $("hist").hidden=true;$("histBody").innerHTML="";
+    $("ledgerNote").textContent="Sign in above to open the shared ledger.";
+    if(!editingId&&!dirtyNo)$("no").value=nextNo(),render();
+    return;
+  }
   const list=[...receipts].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.no||"").localeCompare(a.no||""));
   $("hist").hidden=!list.length;
   const total=list.reduce((s,r)=>s+(r.paidAmt||0),0);
-  $("ledgerNote").textContent=list.length?`${list.length} receipt${list.length>1?"s":""} · ${usd(total)} received`:"No receipts yet. Saved receipts appear here so you can reopen or re-download them.";
+  const empty=shared?"No receipts in the shared ledger yet. A receipt saved here shows up on your other signed-in devices.":"No receipts yet. Saved receipts appear here so you can reopen or re-download them.";
+  $("ledgerNote").textContent=list.length?`${list.length} receipt${list.length>1?"s":""} · ${usd(total)} received`:empty;
   $("histBody").innerHTML=list.map(r=>`<tr><td data-l="No.">${esc(r.no)}</td><td data-l="Date">${esc(nice(r.date))}</td><td data-l="Tenant">${esc(r.tenant)}${r.unit?", "+esc(r.unit):""}</td><td data-l="Period">${esc(period(r))}</td><td data-l="Paid" class="num">${usd(r.paidAmt)}</td><td><button class="link" data-open="${esc(r.id)}">Open</button><button class="link del" data-del="${esc(r.id)}">Delete</button></td></tr>`).join("");
   if(!editingId&&!dirtyNo)$("no").value=nextNo(),render();
 }
@@ -252,8 +430,13 @@ function ledger(){
 $("histBody").addEventListener("click",async e=>{
   const op=e.target.closest("[data-open]"),del=e.target.closest("[data-del]");
   if(op){const r=receipts.find(x=>x.id===op.dataset.open);if(!r)return;write(r);editingId=r.id;dirtyNo=true;render();status("Editing receipt "+r.no+". Save to update it or download the PDF again.");window.scrollTo({top:0,behavior:"smooth"})}
-  if(del){const b=del;if(b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent="Confirm delete";setTimeout(()=>{b.dataset.confirm="";b.textContent="Delete"},4000);return}
-    const id=b.dataset.del;receipts=receipts.filter(r=>r.id!==id);store(SK,receipts);ledger();
+  if(del){const b=del;if(b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent="Confirm delete";setTimeout(()=>{if(b.dataset.confirm==="1"){b.dataset.confirm="";b.textContent="Delete"}},4000);return}
+    const id=b.dataset.del;
+    if(shared){
+      const {error}=await sb.from("receipts").delete().eq("user_id",uid).eq("id",id);
+      if(error){b.dataset.confirm="";b.textContent="Delete";status("Couldn't delete that receipt from the shared ledger. "+error.message,true);return}
+    }
+    receipts=receipts.filter(r=>r.id!==id);store(cacheKey(),receipts);ledger();
     if(editingId===id)newReceipt()}
 });
 
@@ -262,9 +445,33 @@ $("f").addEventListener("submit",e=>{e.preventDefault();save()});
 $("barSave").addEventListener("click",save);
 $("newBtn").addEventListener("click",newReceipt);
 $("copyBtn").addEventListener("click",async()=>{const t=asText(read());try{if(native&&P.Share){await P.Share.share({title:"Rent receipt",text:t,dialogTitle:"Send receipt"})}else{await navigator.clipboard.writeText(t);status("Copied. Paste it into a text or email.")}}catch(e){if(!/cancel/i.test(String(e&&e.message||e)))status("Couldn't share the text.",true)}});
+$("authForm").addEventListener("submit",signIn);
+$("signUpBtn").addEventListener("click",signUp);
+$("signOutBtn").addEventListener("click",signOut);
 
-const prof=load(PK,null);if(prof)write(prof);
-defaults();render();ledger();
+async function boot(){
+  defaults();
+  render();
+  if(!shared){
+    paintAccount();
+    const prof=load(PK,null);if(prof)write(prof);
+    receipts=load(SK,[]);
+    ledger();
+    return;
+  }
+  $("localNote").hidden=true;
+  $("authForm").hidden=true;
+  $("sessionLine").hidden=true;
+  $("ledgerNote").textContent="Loading the shared ledger…";
+  const {data,error}=await sb.auth.getSession();
+  if(error) status(error.message,true);
+  await applySession(data&&data.session);
+  sb.auth.onAuthStateChange((event,sess)=>{
+    if(event==="SIGNED_IN"||event==="SIGNED_OUT"||event==="USER_UPDATED") applySession(sess);
+  });
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&uid) schedulePull()});
+}
+boot();
 }
 </script>
 </body></html>
