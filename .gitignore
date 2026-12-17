@@ -1,5 +1,6 @@
 node_modules/
 www/lib/
+www/config.js
 android/app/build/
 android/build/
 android/.gradle/

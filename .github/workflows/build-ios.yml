@@ -22,6 +22,12 @@ jobs:
       - name: Install packages
         run: npm ci
 
+      - name: Write Supabase config
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: node scripts/write-config.js
+
       - name: Copy web app into iOS project
         run: npm run sync:ios
 
