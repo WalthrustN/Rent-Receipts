@@ -102,18 +102,18 @@ table.hist{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums
     <form id="f" class="noprint" autocomplete="on">
       <fieldset><legend>Landlord</legend>
         <div class="row">
-          <label>Name or company<input id="llName" placeholder="Jane Owner"></label>
-          <label>Phone or email <small>(optional)</small><input id="llContact" placeholder="(555) 010-2244"></label>
+          <label>Name or company<input id="llName" list="dl-llName" placeholder="Jane Owner"></label>
+          <label>Phone or email <small>(optional)</small><input id="llContact" list="dl-llContact" placeholder="(555) 010-2244"></label>
         </div>
-        <label>Mailing address <small>(optional)</small><input id="llAddr" placeholder="12 Main St, Queens, NY 11101"></label>
+        <label>Mailing address <small>(optional)</small><input id="llAddr" list="dl-llAddr" placeholder="12 Main St, Queens, NY 11101"></label>
       </fieldset>
 
       <fieldset><legend>Tenant and property</legend>
         <div class="row">
-          <label>Tenant name<input id="tenant" placeholder="John Renter"></label>
-          <label>Unit <small>(optional)</small><input id="unit" placeholder="Apt 2R"></label>
+          <label>Tenant name <small>(suggestions from your ledger)</small><input id="tenant" list="dl-tenant" placeholder="John Renter"></label>
+          <label>Unit <small>(optional)</small><input id="unit" list="dl-unit" placeholder="Apt 2R"></label>
         </div>
-        <label>Rental property address<input id="prop" placeholder="45-10 Example Ave, Queens, NY 11103"></label>
+        <label>Rental property address<input id="prop" list="dl-prop" placeholder="45-10 Example Ave, Queens, NY 11103"></label>
       </fieldset>
 
       <fieldset><legend>Payment</legend>
@@ -130,7 +130,7 @@ table.hist{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums
           <label class="money">Late fee <small>(optional)</small><input id="late" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label>
         </div>
         <div class="row">
-          <label>Other charge <small>(optional)</small><input id="otherLabel" placeholder="e.g. Parking"></label>
+          <label>Other charge <small>(optional)</small><input id="otherLabel" list="dl-otherLabel" placeholder="e.g. Parking"></label>
           <label class="money">Amount<input id="other" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label>
         </div>
         <div class="row">
@@ -143,7 +143,7 @@ table.hist{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums
 
       <fieldset><legend>Signed by</legend>
         <div class="row">
-          <label>Name<input id="signer" placeholder="Jane Owner"></label>
+          <label>Name<input id="signer" list="dl-signer" placeholder="Jane Owner"></label>
           <label>Title<select id="title"><option>Landlord</option><option>Owner</option><option>Property manager</option><option>Agent</option></select></label>
         </div>
       </fieldset>
@@ -155,6 +155,14 @@ table.hist{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums
       </div>
       <div class="status" id="status" role="status"></div>
       <p class="note">Includes what New York's rent receipt rule (RPL §235-e) asks for: date, amount, premises, period covered, and the signer's name and title. Not legal advice.</p>
+      <datalist id="dl-llName"></datalist>
+      <datalist id="dl-llContact"></datalist>
+      <datalist id="dl-llAddr"></datalist>
+      <datalist id="dl-tenant"></datalist>
+      <datalist id="dl-unit"></datalist>
+      <datalist id="dl-prop"></datalist>
+      <datalist id="dl-signer"></datalist>
+      <datalist id="dl-otherLabel"></datalist>
     </form>
 
     <div class="slipcol">
@@ -166,6 +174,7 @@ table.hist{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums
 <div class="band noprint" style="padding-top:8px"><div class="wrap ledger">
   <h2>Ledger</h2>
   <p class="note" id="ledgerNote">Loading your saved receipts…</p>
+  <button type="button" class="link" id="seedBtn">Add sample receipts</button>
   <div class="scroll"><table class="hist stack" id="hist" hidden>
     <thead><tr><th>No.</th><th>Date</th><th>Tenant</th><th>Period</th><th class="num">Paid</th><th></th></tr></thead>
     <tbody id="histBody"></tbody>
@@ -220,7 +229,61 @@ const write=o=>F.forEach(k=>{if(o[k]!==undefined)$(k).value=o[k]});
 const calc=o=>{const rent=num(o.rent),late=num(o.late),other=num(o.other),total=Math.round((rent+late+other)*100)/100;const paid=o.paid===""?total:num(o.paid);return{rent,late,other,total,paid,bal:Math.round((total-paid)*100)/100}};
 const period=o=>o.from&&o.to?nice(o.from)+" – "+nice(o.to):o.from?"From "+nice(o.from):"";
 
-function nextNo(){const y=new Date().getFullYear();let max=0;receipts.forEach(r=>{const m=/^(\d{4})-(\d+)$/.exec(r.no||"");if(m&&+m[1]===y)max=Math.max(max,+m[2])});return y+"-"+String(max+1).padStart(3,"0")}
+function nextNo(extra){const y=new Date().getFullYear();let max=0;receipts.concat(extra||[]).forEach(r=>{const m=/^(\d{4})-(\d+)$/.exec(r.no||"");if(m&&+m[1]===y)max=Math.max(max,+m[2])});return y+"-"+String(max+1).padStart(3,"0")}
+function monthBounds(offset){const t=new Date();const start=new Date(t.getFullYear(),t.getMonth()+offset,1);const end=new Date(t.getFullYear(),t.getMonth()+offset+1,0);return{from:ymd(start),to:ymd(end),date:ymd(new Date(t.getFullYear(),t.getMonth()+offset,3))}}
+const SAMPLE_BASE=[
+  {tenant:"John Renter",unit:"Apt 2R",prop:"45-10 Example Ave, Queens, NY 11103",rent:"1500",method:"Zelle",month:-1,ref:"November rent"},
+  {tenant:"John Renter",unit:"Apt 2R",prop:"45-10 Example Ave, Queens, NY 11103",rent:"1500",method:"Zelle",month:-2,ref:"October rent"},
+  {tenant:"Maria Santos",unit:"Apt 1",prop:"88 Grove St, Brooklyn, NY 11221",rent:"1800",method:"Check",month:-1,ref:"1042"},
+  {tenant:"David Chen",unit:"",prop:"210 Park Place, Queens, NY 11104",rent:"2200",method:"Bank transfer",month:-1,ref:""}
+];
+function sampleReceipts(){
+  const common={llName:"Jane Owner",llContact:"(555) 010-2244",llAddr:"12 Main St, Queens, NY 11101",signer:"Jane Owner",title:"Landlord",late:"",otherLabel:"",other:"",paid:"",notes:""};
+  const made=[];
+  return SAMPLE_BASE.map(s=>{
+    const b=monthBounds(s.month),rent=num(s.rent);
+    const rec={...common,...s,...b,paidAmt:rent,total:rent,saved:Date.now(),id:"sample-"+s.tenant.toLowerCase().replace(/\s+/g,"-")+"-"+b.from};
+    rec.no=nextNo(made);made.push(rec);return rec;
+  });
+}
+function suggest(){
+  ["llName","llContact","llAddr","tenant","unit","prop","signer","otherLabel"].forEach(k=>{
+    const seen=new Set(),vals=[];
+    receipts.forEach(r=>{const v=String(r[k]??"").trim();const id=v.toLowerCase();if(!v||seen.has(id))return;seen.add(id);vals.push(v)});
+    const list=$("dl-"+k);if(list) list.innerHTML=vals.map(v=>`<option value="${esc(v)}"></option>`).join("");
+  });
+}
+function latestMatch(key,value){
+  const v=String(value||"").trim().toLowerCase();if(!v) return null;
+  return receipts.filter(r=>String(r[key]||"").trim().toLowerCase()===v).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||String(b.no||"").localeCompare(String(a.no||"")))[0]||null;
+}
+function applyKnown(id){
+  if(editingId) return;
+  if(id==="tenant"){
+    const hit=latestMatch("tenant",$("tenant").value);if(!hit) return;
+    ["unit","prop","rent","method","llName","llContact","llAddr","signer","title"].forEach(k=>{if(hit[k]) $(k).value=hit[k]});
+  }
+  if(id==="prop"){
+    const v=$("prop").value.trim().toLowerCase();if(!v) return;
+    const units=[...new Set(receipts.filter(r=>String(r.prop||"").trim().toLowerCase()===v).map(r=>String(r.unit||"").trim()).filter(Boolean))];
+    if(units.length===1) $("unit").value=units[0];
+  }
+}
+async function addSamples(){
+  if(shared&&!uid){status("Sign in to add sample receipts to the shared ledger.",true);return}
+  const fresh=sampleReceipts().filter(s=>!receipts.some(r=>r.id===s.id));
+  if(!fresh.length){status("Sample receipts are already in this ledger. Type John Renter, Maria Santos, or David Chen and pick the suggestion.");return}
+  if(shared){
+    const {error}=await sb.from("receipts").upsert(fresh.map(toRow),{onConflict:"user_id,id"});
+    if(error){status("Couldn't add the sample receipts. "+error.message,true);return}
+    const p={};KEEP.forEach(k=>p[k]=fresh[0][k]);await pushProfile(p);store(profileKey(),p);
+  }
+  receipts=receipts.concat(fresh);
+  if(!shared&&!store(cacheKey(),receipts)){receipts=receipts.filter(r=>!fresh.some(s=>s.id===r.id));status("Couldn't save the sample receipts on this device.",true);return}
+  if(shared) store(cacheKey(),receipts);
+  ledger();
+  status("Added "+fresh.length+" sample receipts. On a new receipt, type a tenant name and pick it from the list.");
+}
 function defaults(){const t=new Date();$("date").value=ymd(t);$("from").value=ymd(new Date(t.getFullYear(),t.getMonth(),1));$("to").value=ymd(new Date(t.getFullYear(),t.getMonth()+1,0));if(!dirtyNo)$("no").value=nextNo()}
 
 function render(){
@@ -415,6 +478,7 @@ function ledger(){
   if(shared&&!uid){
     $("hist").hidden=true;$("histBody").innerHTML="";
     $("ledgerNote").textContent="Sign in above to open the shared ledger.";
+    suggest();
     if(!editingId&&!dirtyNo)$("no").value=nextNo(),render();
     return;
   }
@@ -424,6 +488,7 @@ function ledger(){
   const empty=shared?"No receipts in the shared ledger yet. A receipt saved here shows up on your other signed-in devices.":"No receipts yet. Saved receipts appear here so you can reopen or re-download them.";
   $("ledgerNote").textContent=list.length?`${list.length} receipt${list.length>1?"s":""} · ${usd(total)} received`:empty;
   $("histBody").innerHTML=list.map(r=>`<tr><td data-l="No.">${esc(r.no)}</td><td data-l="Date">${esc(nice(r.date))}</td><td data-l="Tenant">${esc(r.tenant)}${r.unit?", "+esc(r.unit):""}</td><td data-l="Period">${esc(period(r))}</td><td data-l="Paid" class="num">${usd(r.paidAmt)}</td><td><button class="link" data-open="${esc(r.id)}">Open</button><button class="link del" data-del="${esc(r.id)}">Delete</button></td></tr>`).join("");
+  suggest();
   if(!editingId&&!dirtyNo)$("no").value=nextNo(),render();
 }
 
@@ -440,10 +505,12 @@ $("histBody").addEventListener("click",async e=>{
     if(editingId===id)newReceipt()}
 });
 
-$("f").addEventListener("input",e=>{if(e.target.id==="no")dirtyNo=true;render()});
+$("f").addEventListener("input",e=>{if(e.target.id==="no")dirtyNo=true;applyKnown(e.target.id);render()});
+$("f").addEventListener("change",e=>{applyKnown(e.target.id);render()});
 $("f").addEventListener("submit",e=>{e.preventDefault();save()});
 $("barSave").addEventListener("click",save);
 $("newBtn").addEventListener("click",newReceipt);
+$("seedBtn").addEventListener("click",addSamples);
 $("copyBtn").addEventListener("click",async()=>{const t=asText(read());try{if(native&&P.Share){await P.Share.share({title:"Rent receipt",text:t,dialogTitle:"Send receipt"})}else{await navigator.clipboard.writeText(t);status("Copied. Paste it into a text or email.")}}catch(e){if(!/cancel/i.test(String(e&&e.message||e)))status("Couldn't share the text.",true)}});
 $("authForm").addEventListener("submit",signIn);
 $("signUpBtn").addEventListener("click",signUp);
