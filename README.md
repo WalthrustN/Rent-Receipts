@@ -14,13 +14,13 @@ Every push to `main` rebuilds the APK. You can also start a build from the Actio
 
 ## Shared ledger
 
-With Supabase connected, this computer, an Android phone, and an iPhone share one ledger and one series of receipt numbers. Sign in with the same email on each device.
+With Supabase connected, this computer, an Android phone, and an iPhone share one ledger and one series of receipt numbers. Sign in with the same account on each device: email and password, Google, or a phone code.
 
 1. Create a project at [supabase.com/dashboard](https://supabase.com/dashboard).
 2. Open **SQL Editor**, paste `supabase/migrations/20261214133000_ledger.sql`, and run it.
-3. Open **Authentication → Sign In / Providers → Email** and turn off **Confirm email**, so a new account can sign in immediately.
+3. Open **Authentication → Sign In / Providers**. Turn **Email** on, and turn **Confirm email** off, so a new account can sign in immediately. Google and phone sign-in stay off until you turn those providers on. Google needs a client ID and secret from Google Cloud. Phone codes need an SMS provider such as Twilio. Under **Authentication → URL Configuration**, add the page address, for example `http://localhost:58689`, to the redirect list so Google can return to the app.
 4. Open **Project Settings → API**. Copy the project URL and the anon or publishable key. Keep the service_role key in the dashboard.
-5. Copy `www/config.example.js` to `www/config.js` and paste those two values.
+5. The page uses `www/config.js` as its default project. The Android build writes that file from the GitHub secrets. On this computer, open the gear, paste the project URL and publishable key, and save. Leave both empty later to return to the file default. The badge says Connected when the project answers. Sign in to the shared ledger from the same gear. Templates in Settings fill the details that usually stay the same. Encryption is optional and is turned on from that same gear.
 6. On GitHub, open **Settings → Secrets and variables → Actions** and create `SUPABASE_URL` and `SUPABASE_ANON_KEY` with the same two values.
 7. Push to `main`, or run **Build Android APK** from the Actions tab. Download the new APK from that run and install it again.
 

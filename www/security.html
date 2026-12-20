@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b5d63">
+<title>Security and your data</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e7eeee);--mute:light-dark(#5b6470,#93a3a6);--rule:light-dark(#dfe3e6,#24353a);--teal:light-dark(#0b5d63,#5cc3c9);--panel:light-dark(#f7f9f9,#111d20)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-left)) 40px}
+h1{font:700 clamp(28px,4vw,40px)/1.05 Georgia,"Noto Serif",serif;margin:0 0 8px}
+h2{font:700 22px/1.15 Georgia,"Noto Serif",serif;margin:26px 0 8px}
+.lede,p,li{color:var(--ink)}
+.lede{color:var(--mute);margin:0 0 8px}
+.box{border:1px solid var(--rule);border-radius:12px;background:var(--panel);padding:14px 16px;margin-top:12px}
+ul{margin:8px 0 0;padding-left:1.2em}
+li{margin:6px 0}
+a.back{display:inline-flex;align-items:center;min-height:44px;margin-top:22px;padding:0 16px;border:1px solid var(--teal);border-radius:8px;color:var(--teal);text-decoration:none;font-weight:600}
+</style>
+<script>
+try{var s=JSON.parse(localStorage.getItem("rentReceipts.settings")||"null");if(s&&(s.theme==="light"||s.theme==="dark"))document.documentElement.dataset.theme=s.theme}catch(e){}
+</script>
+</head>
+<body>
+<main>
+  <h1>Security and your data</h1>
+  <p class="lede">This page says where a receipt goes, what this app already protects, and what can still go wrong. It is a plain description of this project, not a guarantee.</p>
+
+  <h2>Where the data goes</h2>
+  <div class="box">
+    <ul>
+      <li>While you type, the receipt is only on this page.</li>
+      <li>Save keeps a copy in this browser or phone, so the list can still open if the network drops.</li>
+      <li>If you are signed in, Save also sends the receipt to your Supabase project. Supabase stores it on their servers. Another device signed into the same account can download that ledger.</li>
+      <li>The PDF is made on the device. Sharing or downloading it puts that file wherever you send or save it.</li>
+      <li>The publishable key in the app only names the project. The secret service role key stays in the Supabase dashboard.</li>
+    </ul>
+  </div>
+
+  <h2>What already protects it</h2>
+  <div class="box">
+    <ul>
+      <li>A signed-in person can read and change only their own rows. Another account cannot open those receipts through the app.</li>
+      <li>A signed-out visitor cannot read the receipt tables.</li>
+      <li>The page talks to Supabase over HTTPS.</li>
+      <li>The app refuses to save a secret service role key.</li>
+      <li>Encryption is optional. Open Settings and use Encrypt ledger if you want the tenant, property, amounts, notes, and landlord details scrambled before they are stored. The Table Editor then shows scrambled text for those details.</li>
+      <li>The ledger passphrase stays on the device for this browser session. It is not sent to Supabase.</li>
+      <li>A template in Settings can fill the details that usually stay the same. Those template values are stored with the ledger profile.</li>
+    </ul>
+  </div>
+
+  <h2>What can go wrong</h2>
+  <div class="box">
+    <ul>
+      <li>If you forget the ledger passphrase, the encrypted receipts cannot be recovered. Supabase cannot reset that passphrase, because Supabase never receives it.</li>
+      <li>The receipt number and the receipt date stay readable in Supabase, so two devices cannot issue the same number. The names, addresses, and amounts are the encrypted part.</li>
+      <li>If encryption is off, receipt details stay readable in the ledger and in the Supabase Table Editor.</li>
+      <li>Until you unlock and the app rewrites old rows, receipts saved before encryption can still be read in the Table Editor.</li>
+      <li>A copy on an unlocked phone or browser can be read by someone who can use that unlocked device.</li>
+      <li>A PDF you share is a normal file. Encryption of the database does not lock a PDF you already sent.</li>
+      <li>The project owner can still open the Supabase dashboard. Encryption keeps the receipt details scrambled there. It does not hide that a row exists, or hide the receipt number and date.</li>
+      <li>This computer can serve the page on the local network or on Tailscale as plain HTTP. The trip from the page to Supabase is still HTTPS. A hosted HTTPS address is the safer public setup.</li>
+      <li>Google sign-in and phone codes work only after those methods are turned on in Supabase. A phone code also depends on the text-message company.</li>
+      <li>Clearing the browser, or losing an unlocked device, can remove the local copy. The shared ledger remains in Supabase until those receipts are deleted.</li>
+    </ul>
+  </div>
+
+  <h2>What goes well</h2>
+  <div class="box">
+    <ul>
+      <li>The same account on the computer and the phones opens one ledger and one series of receipt numbers.</li>
+      <li>Each account stays separate from every other account.</li>
+      <li>You can keep working from the copy on the device if the network drops. If encryption is on, that copy opens after the ledger has been unlocked once in that session.</li>
+      <li>The secret key is kept out of the app.</li>
+      <li>If you turn encryption on, a look at the database table does not show the tenant, the address, or the amount.</li>
+    </ul>
+  </div>
+
+  <a class="back" href="index.html">Back to receipts</a>
+</main>
+</body>
+</html>
