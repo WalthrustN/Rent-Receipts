@@ -71,49 +71,162 @@ table.hist{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums
 @media(max-width:859px){.bar{display:flex}}
 @media(max-width:600px){.slip{padding:20px 16px 18px}.hist{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px}.stack td.num{text-align:right}}
 @media print{.noprint{display:none!important}.grid{display:block}.slip{box-shadow:none}}
-</style></head><body>
+.titlebar{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.tools{display:flex;align-items:center;gap:10px;margin-left:auto;flex:none}
+button.gear{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:10px}
+.badge{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;border:1px solid var(--rule);border-radius:999px;padding:6px 10px;color:var(--mute);background:var(--panel);white-space:nowrap}
+.badge::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.badge.on{color:light-dark(#0d6b3d,#8ee0b0);border-color:light-dark(#0d6b3d,#3d8f68)}
+.badge.off{color:var(--red);border-color:color-mix(in srgb,var(--red) 45%,var(--rule))}
+dialog{border:1px solid var(--rule);border-radius:12px;background:var(--panel);color:var(--ink);padding:18px 18px 16px;width:min(640px,calc(100vw - 32px));max-height:min(90dvh,760px);overflow:auto}
+dialog::backdrop{background:#00000073}
+.dlghead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+.dlghead h2{font:700 22px/1.1 Georgia,"Noto Serif",serif;margin:0}
+button.x{width:44px;height:44px;padding:0;font-size:22px;line-height:1}
+dialog a{color:var(--teal)}
+.who[hidden],#authForm[hidden],#localNote[hidden],#lockBox[hidden],#lockAgainWrap[hidden],#encryptBox[hidden],#encryptBtn[hidden],#lockNowBtn[hidden],#decryptBtn[hidden],#tplDelete[hidden]{display:none}
+</style>
+<script>
+try{var s=JSON.parse(localStorage.getItem("rentReceipts.settings")||"null");if(s&&(s.theme==="light"||s.theme==="dark"))document.documentElement.dataset.theme=s.theme}catch(e){}
+</script>
+</head><body>
 
 <div class="band"><div class="wrap">
-  <h1>Rent receipts</h1>
+  <div class="titlebar">
+    <h1>Rent receipts</h1>
+    <div class="tools noprint">
+      <span class="badge off" id="connBadge">Not connected</span>
+      <button type="button" class="gear" id="openSettings" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13.5a7.7 7.7 0 0 0 .1-1.5 7.7 7.7 0 0 0-.1-1.5l2-1.6a.5.5 0 0 0 .1-.6l-1.9-3.3a.5.5 0 0 0-.6-.2l-2.4 1a7.4 7.4 0 0 0-2.6-1.5l-.4-2.5a.5.5 0 0 0-.5-.4h-3.8a.5.5 0 0 0-.5.4l-.4 2.5a7.4 7.4 0 0 0-2.6 1.5l-2.4-1a.5.5 0 0 0-.6.2L.6 8.3a.5.5 0 0 0 .1.6l2 1.6a7.7 7.7 0 0 0-.1 1.5 7.7 7.7 0 0 0 .1 1.5l-2 1.6a.5.5 0 0 0-.1.6l1.9 3.3a.5.5 0 0 0 .6.2l2.4-1a7.4 7.4 0 0 0 2.6 1.5l.4 2.5a.5.5 0 0 0 .5.4h3.8a.5.5 0 0 0 .5-.4l.4-2.5a7.4 7.4 0 0 0 2.6-1.5l2.4 1a.5.5 0 0 0 .6-.2l1.9-3.3a.5.5 0 0 0-.1-.6l-2-1.6ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"/></svg>
+      </button>
+    </div>
+  </div>
   <p class="lede">Fill in the payment, check the slip, then save it as a PDF or copy it to text your tenant. Each saved receipt gets the next number and goes into your ledger below.</p>
 
-  <fieldset class="noprint account" id="accountBox">
-    <legend>Shared ledger</legend>
-    <p class="note" id="localNote">Receipts stay on this device. A connected Supabase project shares one ledger with your phones and this computer.</p>
-    <form id="authForm" hidden autocomplete="on">
-      <p class="note">Use the same email and password on each phone and on this computer. They share one ledger and one series of receipt numbers.</p>
+  <dialog class="noprint" id="settingsDialog">
+    <div class="dlghead">
+      <h2>Settings</h2>
+      <button type="button" class="x" id="closeSettings" aria-label="Close">×</button>
+    </div>
+    <label>Appearance
+      <select id="theme">
+        <option value="system">Match this browser</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+    <label>Supabase project URL<input id="setUrl" type="url" inputmode="url" placeholder="https://xxxx.supabase.co" autocomplete="off" spellcheck="false"></label>
+    <label>Publishable key <small>(anon key)</small><input id="setKey" type="password" autocomplete="off" spellcheck="false"></label>
+    <p class="note">Leave both empty to use this copy's default project. A saved pair stays in this browser and replaces that default. Paste the publishable or anon key. The service_role key stays in the dashboard.</p>
+    <div class="actions">
+      <button type="button" class="primary" id="saveSettings">Save settings</button>
+      <button type="button" id="refreshConn">Refresh connection</button>
+    </div>
+    <div class="status" id="settingsStatus" role="status"></div>
+    <p class="note"><a href="flow.html">How the app works</a> · <a href="security.html">Security and your data</a></p>
+    <fieldset class="account" id="templateBox">
+      <legend>Templates</legend>
+      <p class="note">A template fills the receipt when you open the app or start a new receipt. Save the landlord, property, rent, and other details that usually stay the same.</p>
+      <label>Saved template
+        <select id="tplPick">
+          <option value="">None</option>
+        </select>
+      </label>
+      <label>Template name<input id="tplName" placeholder="Main apartment"></label>
       <div class="row">
-        <label>Email<input id="authEmail" type="email" autocomplete="username" required></label>
-        <label>Password<input id="authPass" type="password" autocomplete="current-password" required></label>
+        <label>Landlord name<input id="tplLlName" placeholder="Jane Owner"></label>
+        <label>Phone or email<input id="tplLlContact" placeholder="(555) 010-2244"></label>
+      </div>
+      <label>Mailing address<input id="tplLlAddr" placeholder="12 Main St, Queens, NY 11101"></label>
+      <div class="row">
+        <label>Tenant name<input id="tplTenant" placeholder="John Renter"></label>
+        <label>Unit<input id="tplUnit" placeholder="Apt 2R"></label>
+      </div>
+      <label>Rental property address<input id="tplProp" placeholder="45-10 Example Ave, Queens, NY 11103"></label>
+      <div class="row">
+        <label class="money">Rent due<input id="tplRent" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label>
+        <label>Method<select id="tplMethod"><option>Cash</option><option>Check</option><option>Money order</option><option>Zelle</option><option>Venmo</option><option>Cash App</option><option>Bank transfer</option><option>Card</option><option>Other</option></select></label>
+      </div>
+      <div class="row">
+        <label>Signed by<input id="tplSigner" placeholder="Jane Owner"></label>
+        <label>Title<select id="tplTitle"><option>Landlord</option><option>Owner</option><option>Property manager</option><option>Agent</option></select></label>
       </div>
       <div class="actions">
-        <button type="submit" class="primary">Sign in</button>
-        <button type="button" id="signUpBtn">Create account</button>
+        <button type="button" class="primary" id="tplSave">Save template</button>
+        <button type="button" id="tplUse">Use on new receipts</button>
+        <button type="button" id="tplFill">Fill from the receipt form</button>
+        <button type="button" id="tplDelete" hidden>Delete template</button>
       </div>
-      <div class="status" id="authStatus" role="status"></div>
-    </form>
-    <div class="who" id="sessionLine" hidden>
-      <p class="note" id="who"></p>
-      <button type="button" id="signOutBtn">Sign out</button>
-    </div>
-  </fieldset>
+      <div class="status" id="tplStatus" role="status"></div>
+    </fieldset>
+    <fieldset class="account" id="encryptBox">
+      <legend>Encryption</legend>
+      <p class="note" id="encryptNote">Encryption is off. Receipt details stay readable in this ledger. Turn it on if you want those details scrambled before they are stored.</p>
+      <div id="lockBox" hidden>
+        <p class="note" id="lockNote">Create a ledger passphrase. It encrypts the receipt details before they are stored. If you forget it, those receipts cannot be recovered.</p>
+        <label>Ledger passphrase<input id="lockPass" type="password" autocomplete="new-password"></label>
+        <label id="lockAgainWrap">Confirm passphrase<input id="lockAgain" type="password" autocomplete="new-password"></label>
+        <div class="actions">
+          <button type="button" class="primary" id="unlockBtn">Unlock ledger</button>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="encryptBtn">Encrypt ledger</button>
+        <button type="button" id="lockNowBtn" hidden>Lock now</button>
+        <button type="button" id="decryptBtn" hidden>Turn off encryption</button>
+      </div>
+      <div class="status" id="lockStatus" role="status"></div>
+    </fieldset>
+    <fieldset class="account" id="accountBox">
+      <legend>Shared ledger</legend>
+      <p class="note" id="localNote">Not connected, so receipts stay on this device. Add the project URL and publishable key above, then save.</p>
+      <form id="authForm" hidden autocomplete="on">
+        <p class="note">Use the same account on each phone and on this computer. They share one ledger and one series of receipt numbers. Google and phone codes work only after those methods are turned on in Supabase.</p>
+        <div class="actions">
+          <button type="button" class="primary" id="googleBtn">Continue with Google</button>
+        </div>
+        <label>Phone number <small>with country code</small><input id="authPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+1 555 010 2244"></label>
+        <div class="actions">
+          <button type="button" id="sendCodeBtn">Send code</button>
+        </div>
+        <label>Code from the text<input id="authCode" inputmode="numeric" autocomplete="one-time-code" placeholder="123456"></label>
+        <div class="actions">
+          <button type="button" id="verifyCodeBtn">Verify code</button>
+        </div>
+        <p class="note">Or use an email and password.</p>
+        <div class="row">
+          <label>Email<input id="authEmail" type="email" autocomplete="username"></label>
+          <label>Password<input id="authPass" type="password" autocomplete="current-password"></label>
+        </div>
+        <div class="actions">
+          <button type="submit" class="primary">Sign in</button>
+          <button type="button" id="signUpBtn">Create account</button>
+        </div>
+        <div class="status" id="authStatus" role="status"></div>
+      </form>
+      <div class="who" id="sessionLine" hidden>
+        <p class="note" id="who"></p>
+        <button type="button" id="signOutBtn">Sign out</button>
+      </div>
+    </fieldset>
+  </dialog>
 
   <div class="grid">
     <form id="f" class="noprint" autocomplete="on">
       <fieldset><legend>Landlord</legend>
         <div class="row">
-          <label>Name or company<input id="llName" placeholder="Jane Owner"></label>
-          <label>Phone or email <small>(optional)</small><input id="llContact" placeholder="(555) 010-2244"></label>
+          <label>Name or company<input id="llName" list="dl-llName" placeholder="Jane Owner"></label>
+          <label>Phone or email <small>(optional)</small><input id="llContact" list="dl-llContact" placeholder="(555) 010-2244"></label>
         </div>
-        <label>Mailing address <small>(optional)</small><input id="llAddr" placeholder="12 Main St, Queens, NY 11101"></label>
+        <label>Mailing address <small>(optional)</small><input id="llAddr" list="dl-llAddr" placeholder="12 Main St, Queens, NY 11101"></label>
       </fieldset>
 
       <fieldset><legend>Tenant and property</legend>
         <div class="row">
-          <label>Tenant name<input id="tenant" placeholder="John Renter"></label>
-          <label>Unit <small>(optional)</small><input id="unit" placeholder="Apt 2R"></label>
+          <label>Tenant name <small>(suggestions from your ledger)</small><input id="tenant" list="dl-tenant" placeholder="John Renter"></label>
+          <label>Unit <small>(optional)</small><input id="unit" list="dl-unit" placeholder="Apt 2R"></label>
         </div>
-        <label>Rental property address<input id="prop" placeholder="45-10 Example Ave, Queens, NY 11103"></label>
+        <label>Rental property address<input id="prop" list="dl-prop" placeholder="45-10 Example Ave, Queens, NY 11103"></label>
       </fieldset>
 
       <fieldset><legend>Payment</legend>
@@ -130,7 +243,7 @@ table.hist{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums
           <label class="money">Late fee <small>(optional)</small><input id="late" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label>
         </div>
         <div class="row">
-          <label>Other charge <small>(optional)</small><input id="otherLabel" placeholder="e.g. Parking"></label>
+          <label>Other charge <small>(optional)</small><input id="otherLabel" list="dl-otherLabel" placeholder="e.g. Parking"></label>
           <label class="money">Amount<input id="other" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label>
         </div>
         <div class="row">
@@ -143,7 +256,7 @@ table.hist{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums
 
       <fieldset><legend>Signed by</legend>
         <div class="row">
-          <label>Name<input id="signer" placeholder="Jane Owner"></label>
+          <label>Name<input id="signer" list="dl-signer" placeholder="Jane Owner"></label>
           <label>Title<select id="title"><option>Landlord</option><option>Owner</option><option>Property manager</option><option>Agent</option></select></label>
         </div>
       </fieldset>
@@ -154,7 +267,15 @@ table.hist{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums
         <button type="button" id="newBtn">New receipt</button>
       </div>
       <div class="status" id="status" role="status"></div>
-      <p class="note">Includes what New York's rent receipt rule (RPL §235-e) asks for: date, amount, premises, period covered, and the signer's name and title. Not legal advice.</p>
+      <p class="note">A template in Settings can fill the landlord, tenant, property, rent, and signer when you open the app. Includes what New York's rent receipt rule (RPL §235-e) asks for: date, amount, premises, period covered, and the signer's name and title. Not legal advice.</p>
+      <datalist id="dl-llName"></datalist>
+      <datalist id="dl-llContact"></datalist>
+      <datalist id="dl-llAddr"></datalist>
+      <datalist id="dl-tenant"></datalist>
+      <datalist id="dl-unit"></datalist>
+      <datalist id="dl-prop"></datalist>
+      <datalist id="dl-signer"></datalist>
+      <datalist id="dl-otherLabel"></datalist>
     </form>
 
     <div class="slipcol">
@@ -166,6 +287,7 @@ table.hist{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums
 <div class="band noprint" style="padding-top:8px"><div class="wrap ledger">
   <h2>Ledger</h2>
   <p class="note" id="ledgerNote">Loading your saved receipts…</p>
+  <button type="button" class="link" id="seedBtn">Add sample receipts</button>
   <div class="scroll"><table class="hist stack" id="hist" hidden>
     <thead><tr><th>No.</th><th>Date</th><th>Tenant</th><th>Period</th><th class="num">Paid</th><th></th></tr></thead>
     <tbody id="histBody"></tbody>
@@ -188,25 +310,145 @@ const num=v=>{const n=parseFloat(v);return isFinite(n)&&n>0?Math.round(n*100)/10
 const pad=n=>String(n).padStart(2,"0");
 const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const nice=s=>{if(!s)return"";const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})};
-const SK="rentReceipts.v1",PK="rentReceipts.profile";
+const SK="rentReceipts.v1",PK="rentReceipts.profile",SET="rentReceipts.settings",TPL="rentReceipts.templates";
+const TPLF=["llName","llContact","llAddr","tenant","unit","prop","rent","method","signer","title"];
+const tplId=k=>"tpl"+k.charAt(0).toUpperCase()+k.slice(1);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
-const cfg=window.RENT_RECEIPTS_SUPABASE||{};
-const supabaseUrl=String(cfg.url||"").trim(),supabaseKey=String(cfg.anonKey||"").trim();
+function applyTheme(theme){if(theme==="light"||theme==="dark")document.documentElement.dataset.theme=theme;else delete document.documentElement.dataset.theme}
+function secretKey(key){
+  if(/^sb_secret_/i.test(key))return true;
+  const parts=String(key||"").split(".");
+  if(parts.length!==3)return false;
+  try{const body=JSON.parse(atob(parts[1].replace(/-/g,"+").replace(/_/g,"/")));return body.role==="service_role"}catch(e){return false}
+}
+const fileCfg=window.RENT_RECEIPTS_SUPABASE||{};
+const savedCfg=load(SET,null)||{};
+const blank=v=>!String(v||"").trim()||/YOUR_PROJECT|YOUR_ANON/i.test(String(v));
+const useSaved=!blank(savedCfg.url)&&!blank(savedCfg.anonKey);
+const chosen={theme:savedCfg.theme||"system",url:useSaved?savedCfg.url:fileCfg.url||"",anonKey:useSaved?savedCfg.anonKey:fileCfg.anonKey||""};
+applyTheme(chosen.theme||"system");
+const supabaseUrl=String(chosen.url||"").trim(),supabaseKey=String(chosen.anonKey||"").trim();
 const placeholder=/YOUR_PROJECT|YOUR_ANON/i.test(supabaseUrl+supabaseKey);
 let sb=null,shared=false,uid=null,sessionEmail="",channel=null,pullGen=0,pullTimer=0,saving=false;
+let ledgerKey=null,lockSalt="",lockCheck=null,lockMode="create",encOn=false;
 let receipts=[],editingId=null,dirtyNo=false;
 if(supabaseUrl&&supabaseKey&&!placeholder&&window.rentReceiptsCreateClient){
   try{
-    sb=window.rentReceiptsCreateClient(supabaseUrl,supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:"rentReceipts.auth"}});
+    sb=window.rentReceiptsCreateClient(supabaseUrl,supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"rentReceipts.auth"}});
     shared=true;
   }catch(e){shared=false}
 }
 const cacheKey=()=>shared&&uid?SK+"."+uid:SK;
 const profileKey=()=>shared&&uid?PK+"."+uid:PK;
 const migKey=()=>"rentReceipts.migrated."+uid;
-function toRow(rec){return{id:rec.id,user_id:uid,no:rec.no,date:rec.date||null,payload:rec}}
-function normalize(row){const p=row.payload||{};return Object.assign({},p,{id:row.id||p.id,no:row.no||p.no,date:row.date||p.date||""})}
+const lockMetaKey=()=>shared&&uid?"rentReceipts.lockmeta."+uid:"rentReceipts.lockmeta";
+const lockSessKey=()=>"rentReceipts.lock."+(uid||"local");
+const templatesKey=()=>shared&&uid?TPL+"."+uid:TPL;
+const lockedOut=()=>encOn&&!ledgerKey;
+const te=new TextEncoder(),td=new TextDecoder();
+const b64u=buf=>{const b=new Uint8Array(buf);let s="";for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const sealed=p=>!!(p&&p.enc===1&&p.iv&&p.data);
+async function deriveKey(pass,salt){
+  const base=await crypto.subtle.importKey("raw",te.encode(pass),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:150000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},true,["encrypt","decrypt"]);
+}
+async function seal(obj){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const data=await crypto.subtle.encrypt({name:"AES-GCM",iv},ledgerKey,te.encode(JSON.stringify(obj)));
+  return{enc:1,iv:b64u(iv),data:b64u(data)};
+}
+async function openSeal(box){
+  const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(box.iv)},ledgerKey,unb64(box.data));
+  return JSON.parse(td.decode(plain));
+}
+async function rememberKey(){
+  const raw=await crypto.subtle.exportKey("raw",ledgerKey);
+  sessionStorage.setItem(lockSessKey(),b64u(raw));
+}
+async function restoreKey(){
+  const raw=sessionStorage.getItem(lockSessKey());
+  if(!raw) return false;
+  try{ledgerKey=await crypto.subtle.importKey("raw",unb64(raw),"AES-GCM",false,["encrypt","decrypt"]);return true}
+  catch(e){sessionStorage.removeItem(lockSessKey());return false}
+}
+function forgetKey(){
+  sessionStorage.removeItem(lockSessKey());
+  ledgerKey=null;
+}
+function clearLock(){
+  forgetKey();lockSalt="";lockCheck=null;encOn=false;
+  localStorage.removeItem(lockMetaKey());
+}
+function readLockMeta(){
+  const meta=load(lockMetaKey(),null);
+  if(meta&&meta.enc===1&&meta.salt&&meta.check){encOn=true;lockSalt=meta.salt;lockCheck=meta.check;return true}
+  return false;
+}
+function writeLockMeta(){
+  if(!encOn||!lockSalt||!lockCheck){localStorage.removeItem(lockMetaKey());return}
+  store(lockMetaKey(),{enc:1,salt:lockSalt,check:lockCheck});
+}
+async function toRow(rec){
+  const payload=encOn&&ledgerKey?await seal(rec):rec;
+  return{id:rec.id,user_id:uid,no:rec.no,date:rec.date||null,payload};
+}
+async function normalize(row){
+  if(sealed(row.payload)&&!ledgerKey) throw new Error("locked");
+  const p=sealed(row.payload)?await openSeal(row.payload):(row.payload||{});
+  return Object.assign({},p,{id:row.id||p.id,no:row.no||p.no,date:row.date||p.date||""});
+}
+async function saveCache(){
+  if(!(encOn&&ledgerKey)) return store(cacheKey(),receipts);
+  const packed=await Promise.all(receipts.map(async r=>({id:r.id,no:r.no,date:r.date,payload:await seal(r)})));
+  return store(cacheKey(),packed);
+}
+async function loadCache(){
+  const raw=load(cacheKey(),[])||[];
+  if(!raw.length) return [];
+  if(raw[0]&&sealed(raw[0].payload)){
+    if(!ledgerKey) return [];
+    return Promise.all(raw.map(normalize));
+  }
+  return raw.filter(r=>r&&r.no);
+}
+function emptyTemplates(){return{activeId:"",list:[]}}
+function loadTemplates(){
+  const t=load(templatesKey(),null);
+  if(!t||!Array.isArray(t.list)) return emptyTemplates();
+  return{activeId:t.activeId||"",list:t.list.filter(x=>x&&x.id)};
+}
+function saveTemplates(t){return store(templatesKey(),t||emptyTemplates())}
+function activeTemplate(){
+  const t=loadTemplates();
+  return t.list.find(x=>x.id===t.activeId)||null;
+}
+function applyTemplate(force){
+  const tpl=activeTemplate();
+  if(!tpl) return false;
+  TPLF.forEach(k=>{if(tpl[k]!==undefined&&(force||!$(k).value)) $(k).value=tpl[k]});
+  return true;
+}
+function readTemplateForm(){
+  const o={name:$("tplName").value.trim()};
+  TPLF.forEach(k=>o[k]=$(tplId(k)).value.trim());
+  return o;
+}
+function writeTemplateForm(tpl){
+  $("tplName").value=tpl&&tpl.name||"";
+  TPLF.forEach(k=>{$(tplId(k)).value=tpl&&tpl[k]|| (k==="method"?"Cash":k==="title"?"Landlord":"")});
+}
+function fillTemplatePick(){
+  const t=loadTemplates(),sel=$("tplPick"),cur=sel.value;
+  sel.innerHTML='<option value="">None</option>'+t.list.map(x=>`<option value="${esc(x.id)}">${esc(x.name||"Untitled template")}${x.id===t.activeId?" · in use":""}</option>`).join("");
+  const pick=t.list.some(x=>x.id===cur)?cur:t.activeId;
+  sel.value=pick||"";
+  const chosen=t.list.find(x=>x.id===sel.value)||null;
+  writeTemplateForm(chosen);
+  $("tplDelete").hidden=!chosen;
+}
+const tplMsg=(m,err)=>{$("tplStatus").textContent=m||"";$("tplStatus").className="status"+(err?" err":"")};
 function duplicate(error){return !!(error&&(error.code==="23505"||/duplicate key/i.test(error.message||"")||/already exists/i.test(error.details||"")))}
 const Cap=window.Capacitor,P=Cap&&Cap.Plugins||{};
 const native=!!(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform());
@@ -220,7 +462,62 @@ const write=o=>F.forEach(k=>{if(o[k]!==undefined)$(k).value=o[k]});
 const calc=o=>{const rent=num(o.rent),late=num(o.late),other=num(o.other),total=Math.round((rent+late+other)*100)/100;const paid=o.paid===""?total:num(o.paid);return{rent,late,other,total,paid,bal:Math.round((total-paid)*100)/100}};
 const period=o=>o.from&&o.to?nice(o.from)+" – "+nice(o.to):o.from?"From "+nice(o.from):"";
 
-function nextNo(){const y=new Date().getFullYear();let max=0;receipts.forEach(r=>{const m=/^(\d{4})-(\d+)$/.exec(r.no||"");if(m&&+m[1]===y)max=Math.max(max,+m[2])});return y+"-"+String(max+1).padStart(3,"0")}
+function nextNo(extra){const y=new Date().getFullYear();let max=0;receipts.concat(extra||[]).forEach(r=>{const m=/^(\d{4})-(\d+)$/.exec(r.no||"");if(m&&+m[1]===y)max=Math.max(max,+m[2])});return y+"-"+String(max+1).padStart(3,"0")}
+function monthBounds(offset){const t=new Date();const start=new Date(t.getFullYear(),t.getMonth()+offset,1);const end=new Date(t.getFullYear(),t.getMonth()+offset+1,0);return{from:ymd(start),to:ymd(end),date:ymd(new Date(t.getFullYear(),t.getMonth()+offset,3))}}
+const SAMPLE_BASE=[
+  {tenant:"John Renter",unit:"Apt 2R",prop:"45-10 Example Ave, Queens, NY 11103",rent:"1500",method:"Zelle",month:-1,ref:"November rent"},
+  {tenant:"John Renter",unit:"Apt 2R",prop:"45-10 Example Ave, Queens, NY 11103",rent:"1500",method:"Zelle",month:-2,ref:"October rent"},
+  {tenant:"Maria Santos",unit:"Apt 1",prop:"88 Grove St, Brooklyn, NY 11221",rent:"1800",method:"Check",month:-1,ref:"1042"},
+  {tenant:"David Chen",unit:"",prop:"210 Park Place, Queens, NY 11104",rent:"2200",method:"Bank transfer",month:-1,ref:""}
+];
+function sampleReceipts(){
+  const common={llName:"Jane Owner",llContact:"(555) 010-2244",llAddr:"12 Main St, Queens, NY 11101",signer:"Jane Owner",title:"Landlord",late:"",otherLabel:"",other:"",paid:"",notes:""};
+  const made=[];
+  return SAMPLE_BASE.map(s=>{
+    const b=monthBounds(s.month),rent=num(s.rent);
+    const rec={...common,...s,...b,paidAmt:rent,total:rent,saved:Date.now(),id:"sample-"+s.tenant.toLowerCase().replace(/\s+/g,"-")+"-"+b.from};
+    rec.no=nextNo(made);made.push(rec);return rec;
+  });
+}
+function suggest(){
+  ["llName","llContact","llAddr","tenant","unit","prop","signer","otherLabel"].forEach(k=>{
+    const seen=new Set(),vals=[];
+    receipts.forEach(r=>{const v=String(r[k]??"").trim();const id=v.toLowerCase();if(!v||seen.has(id))return;seen.add(id);vals.push(v)});
+    const list=$("dl-"+k);if(list) list.innerHTML=vals.map(v=>`<option value="${esc(v)}"></option>`).join("");
+  });
+}
+function latestMatch(key,value){
+  const v=String(value||"").trim().toLowerCase();if(!v) return null;
+  return receipts.filter(r=>String(r[key]||"").trim().toLowerCase()===v).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||String(b.no||"").localeCompare(String(a.no||"")))[0]||null;
+}
+function applyKnown(id){
+  if(editingId) return;
+  if(id==="tenant"){
+    const hit=latestMatch("tenant",$("tenant").value);if(!hit) return;
+    ["unit","prop","rent","method","llName","llContact","llAddr","signer","title"].forEach(k=>{if(hit[k]) $(k).value=hit[k]});
+  }
+  if(id==="prop"){
+    const v=$("prop").value.trim().toLowerCase();if(!v) return;
+    const units=[...new Set(receipts.filter(r=>String(r.prop||"").trim().toLowerCase()===v).map(r=>String(r.unit||"").trim()).filter(Boolean))];
+    if(units.length===1) $("unit").value=units[0];
+  }
+}
+async function addSamples(){
+  if(shared&&!uid){status("Open Settings and sign in to add sample receipts to the shared ledger.",true);return}
+  if(lockedOut()){status("Open Settings and unlock the ledger before adding sample receipts.",true);return}
+  const fresh=sampleReceipts().filter(s=>!receipts.some(r=>r.id===s.id));
+  if(!fresh.length){status("Sample receipts are already in this ledger. Type John Renter, Maria Santos, or David Chen and pick the suggestion.");return}
+  if(shared){
+    const {error}=await sb.from("receipts").upsert(await Promise.all(fresh.map(toRow)),{onConflict:"user_id,id"});
+    if(error){status("Couldn't add the sample receipts. "+error.message,true);return}
+    const p={};KEEP.forEach(k=>p[k]=fresh[0][k]);await pushProfile(p);await saveCache();
+  }
+  receipts=receipts.concat(fresh);
+  if(!shared&&!(await saveCache())){receipts=receipts.filter(r=>!fresh.some(s=>s.id===r.id));status("Couldn't save the sample receipts on this device.",true);return}
+  if(shared) await saveCache();
+  ledger();
+  status("Added "+fresh.length+" sample receipts. On a new receipt, type a tenant name and pick it from the list.");
+}
 function defaults(){const t=new Date();$("date").value=ymd(t);$("from").value=ymd(new Date(t.getFullYear(),t.getMonth(),1));$("to").value=ymd(new Date(t.getFullYear(),t.getMonth()+1,0));if(!dirtyNo)$("no").value=nextNo()}
 
 function render(){
@@ -273,17 +570,40 @@ function authFields(){
   if(password.length<6) return {error:"Use a password of at least 6 characters."};
   return {email,password};
 }
+function profilePayload(p){
+  const body=Object.assign({},p||{},{templates:loadTemplates()});
+  return body;
+}
 async function pushProfile(p){
-  const {error}=await sb.from("profiles").upsert({user_id:uid,payload:p},{onConflict:"user_id"});
+  const body=profilePayload(p);
+  const payload=encOn&&ledgerKey?{enc:1,salt:lockSalt,check:lockCheck,body:await seal(body)}:body;
+  const {error}=await sb.from("profiles").upsert({user_id:uid,payload},{onConflict:"user_id"});
   return error?error.message:"";
+}
+async function readProfile(){
+  const {data,error}=await sb.from("profiles").select("payload").eq("user_id",uid).maybeSingle();
+  if(error) return {error:error.message};
+  return {payload:data&&data.payload||null};
+}
+function takeTemplates(fields){
+  if(fields&&fields.templates&&Array.isArray(fields.templates.list)) saveTemplates(fields.templates);
 }
 function formUntouched(){const active=document.activeElement;return !(active&&$("f").contains(active))}
 async function ensureProfile(){
-  const {data,error}=await sb.from("profiles").select("payload").eq("user_id",uid).maybeSingle();
-  if(error||!uid) return;
-  if(data&&data.payload&&Object.keys(data.payload).length){
-    store(profileKey(),data.payload);
-    if(formUntouched()&&!$("llName").value&&!$("tenant").value) write(data.payload);
+  const got=await readProfile();
+  if(got.error||!uid) return;
+  const payload=got.payload;
+  if(payload&&Object.keys(payload).length){
+    let fields=payload;
+    if(payload.enc===1&&payload.body){
+      if(!ledgerKey) return;
+      fields=await openSeal(payload.body);
+    }else if(payload.enc===1) fields={};
+    takeTemplates(fields);
+    store(profileKey(),fields);
+    if(fields&&formUntouched()&&!$("llName").value&&!$("tenant").value) write(fields);
+    if(encOn&&ledgerKey&&payload.enc!==1) await pushProfile(fields||{});
+    fillTemplatePick();
     return;
   }
   if(localStorage.getItem(migKey()+"p")) return;
@@ -294,7 +614,7 @@ async function ensureProfile(){
   if(formUntouched()&&!$("llName").value) write(cached);
 }
 async function pullAll(){
-  if(!shared||!uid) return;
+  if(!shared||!uid||lockedOut()) return;
   const gen=++pullGen,mine=uid;
   let recRes=await sb.from("receipts").select("id,no,date,payload");
   if(gen!==pullGen||uid!==mine) return;
@@ -304,7 +624,7 @@ async function pullAll(){
     const legacy=(load(SK,[])||[]).filter(r=>r&&r.no);
     if(legacy.length){
       legacy.forEach(r=>{if(!r.id) r.id="r"+(r.saved||Date.now())});
-      const up=await sb.from("receipts").upsert(legacy.map(toRow),{onConflict:"user_id,id"});
+      const up=await sb.from("receipts").upsert(await Promise.all(legacy.map(toRow)),{onConflict:"user_id,id"});
       if(gen!==pullGen||uid!==mine) return;
       if(up.error){status("Couldn't move this device's receipts to the shared ledger. "+up.error.message,true);return}
       recRes=await sb.from("receipts").select("id,no,date,payload");
@@ -315,8 +635,14 @@ async function pullAll(){
     }
     localStorage.setItem(migKey(),"1");
   }
-  receipts=rows.map(normalize);
-  store(cacheKey(),receipts);
+  try{receipts=await Promise.all(rows.map(normalize))}
+  catch(e){forgetKey();paintAccount();status("The ledger passphrase did not unlock these receipts.",true);ledger();return}
+  const plain=rows.filter(r=>!sealed(r.payload));
+  if(encOn&&ledgerKey&&plain.length){
+    const up=await sb.from("receipts").upsert(await Promise.all(receipts.map(toRow)),{onConflict:"user_id,id"});
+    if(up.error) status("Receipts opened, but they could not be encrypted yet. "+up.error.message,true);
+  }
+  await saveCache();
   await ensureProfile();
   if(gen!==pullGen||uid!==mine) return;
   ledger();
@@ -330,23 +656,216 @@ function subscribe(){
   channel.on("postgres_changes",{event:"*",schema:"public",table:"profiles",filter},schedulePull);
   channel.subscribe();
 }
+function paintBadge(state){
+  const b=$("connBadge");
+  if(state==="checking"){b.textContent="Checking…";b.className="badge";return}
+  if(state==="on"){b.textContent="Connected";b.className="badge on";return}
+  b.textContent="Not connected";b.className="badge off";
+}
+async function checkConnection(){
+  if(!shared||!sb){paintBadge("off");return false}
+  paintBadge("checking");
+  let ok=false;
+  try{
+    const res=await fetch(supabaseUrl.replace(/\/+$/,"")+"/auth/v1/health",{headers:{apikey:supabaseKey,Authorization:"Bearer "+supabaseKey}});
+    ok=res.ok;
+  }catch(e){ok=false}
+  paintBadge(ok?"on":"off");
+  return ok;
+}
 function paintAccount(){
   $("localNote").hidden=shared;
   $("authForm").hidden=!shared||!!uid;
   $("sessionLine").hidden=!shared||!uid;
   if(uid) $("who").textContent="Signed in as "+sessionEmail+". This ledger is shared with your other devices.";
+  paintEncrypt();
+}
+function paintEncrypt(){
+  $("encryptBox").hidden=false;
+  if(shared&&!uid){
+    $("encryptNote").textContent="Sign in to the shared ledger before turning encryption on.";
+    $("encryptBtn").hidden=true;
+    $("lockNowBtn").hidden=true;
+    $("decryptBtn").hidden=true;
+    $("lockBox").hidden=true;
+    return;
+  }
+  const creating=lockMode==="create"&&$("lockBox").hidden===false&&!encOn;
+  $("encryptBtn").hidden=encOn||creating;
+  $("lockNowBtn").hidden=!(encOn&&ledgerKey);
+  $("decryptBtn").hidden=!(encOn&&ledgerKey);
+  if(encOn&&ledgerKey){
+    $("encryptNote").textContent="Encryption is on. Receipt details are scrambled before they are stored. Lock now hides them on this device until the passphrase is entered again.";
+    $("lockBox").hidden=true;
+  }else if(encOn){
+    $("encryptNote").textContent="Encryption is on. Enter the ledger passphrase to read and save receipts on this device.";
+    $("lockBox").hidden=false;
+    lockMode="unlock";
+    $("lockNote").textContent="Enter the ledger passphrase to decrypt these receipts on this device.";
+    $("lockAgainWrap").hidden=true;
+    $("unlockBtn").textContent="Unlock ledger";
+  }else if(!$("lockBox").hidden){
+    $("encryptNote").textContent="Choose a passphrase, then create the lock. If you forget it, encrypted receipts cannot be recovered.";
+  }else{
+    $("encryptNote").textContent=shared?"Encryption is off. Receipt details stay readable in the shared ledger. Turn it on if you want those details scrambled before they are stored.":"Encryption is off. Receipts stay readable on this device. Turn it on if you want those details scrambled in this browser or phone.";
+  }
+}
+async function prepareLock(){
+  if(shared&&uid){
+    const got=await readProfile();
+    const p=got.payload;
+    if(p&&p.enc===1&&p.salt&&p.check){
+      encOn=true;lockMode="unlock";lockSalt=p.salt;lockCheck=p.check;writeLockMeta();
+    }else if(!readLockMeta()){
+      encOn=false;lockMode="create";lockSalt="";lockCheck=null;
+    }
+  }else if(!readLockMeta()){
+    encOn=false;lockMode="create";
+  }
+  paintEncrypt();
 }
 async function applySession(sess){
   const next=(sess&&sess.user&&sess.user.id)||"";
   if(next===uid){paintAccount();return}
+  if(uid&&next!==uid){sessionStorage.removeItem("rentReceipts.lock."+uid);ledgerKey=null}
   uid=next;
-  sessionEmail=(sess&&sess.user&&sess.user.email)||"";
+  sessionEmail=(sess&&sess.user&&(sess.user.email||sess.user.phone))||"";
   if(channel){sb.removeChannel(channel);channel=null}
+  if(!uid){encOn=false;lockSalt="";lockCheck=null;ledgerKey=null;paintAccount();receipts=[];ledger();fillTemplatePick();if(!editingId) applyTemplate(true);render();return}
+  const mine=load(templatesKey(),null);
+  if(!(mine&&mine.list&&mine.list.length)){const local=load(TPL,null);if(local&&local.list&&local.list.length) saveTemplates(local)}
+  await prepareLock();
+  if(encOn){
+    const unlocked=await restoreKey();
+    if(!unlocked) forgetKey();
+  }else forgetKey();
   paintAccount();
-  if(!uid){receipts=[];ledger();return}
+  fillTemplatePick();
+  if(lockedOut()){
+    receipts=[];
+    ledger();
+    return;
+  }
   $("ledgerNote").textContent="Loading the shared ledger…";
   await pullAll();
+  if(!editingId) applyTemplate(true);
+  render();
   if(uid===next) subscribe();
+}
+const lockMsg=(m,err)=>{$("lockStatus").textContent=m||"";$("lockStatus").className="status"+(err?" err":"")};
+function showCreateLock(){
+  if(shared&&!uid){lockMsg("Sign in to encrypt the shared ledger.",true);return}
+  lockMode="create";
+  $("lockBox").hidden=false;
+  $("lockAgainWrap").hidden=false;
+  $("unlockBtn").textContent="Create and encrypt";
+  $("lockNote").textContent="Create a ledger passphrase. It encrypts the receipt details before they are stored. If you forget it, those receipts cannot be recovered.";
+  paintEncrypt();
+  $("lockPass").focus();
+}
+async function afterUnlock(){
+  paintAccount();
+  fillTemplatePick();
+  if(shared&&uid){
+    $("ledgerNote").textContent="Loading the shared ledger…";
+    await pullAll();
+    subscribe();
+  }else{
+    receipts=await loadCache();
+    ledger();
+  }
+  applyTemplate(false);
+  render();
+}
+async function unlockLedger(){
+  const pass=$("lockPass").value;
+  if(pass.length<8){lockMsg("Use a ledger passphrase of at least 8 characters.",true);return}
+  if(lockMode==="create"&&pass!==$("lockAgain").value){lockMsg("The two passphrases do not match.",true);return}
+  lockMsg(lockMode==="create"?"Encrypting the ledger…":"Unlocking…");
+  try{
+    if(lockMode==="create"){
+      const salt=crypto.getRandomValues(new Uint8Array(16));
+      lockSalt=b64u(salt);
+      ledgerKey=await deriveKey(pass,salt);
+      lockCheck=await seal({ok:"rent-receipts-ok"});
+      encOn=true;
+      writeLockMeta();
+      if(shared&&uid){
+        const got=await readProfile();
+        const existing=got.payload&&got.payload.enc!==1?got.payload:{};
+        takeTemplates(existing);
+        const saved=await pushProfile(existing);
+        if(saved){clearLock();paintEncrypt();lockMsg("Couldn't save the lock. "+saved,true);return}
+        if(receipts.length){
+          const up=await sb.from("receipts").upsert(await Promise.all(receipts.map(toRow)),{onConflict:"user_id,id"});
+          if(up.error){lockMsg("The lock was saved, but the receipts could not be encrypted yet. "+up.error.message,true)}
+        }
+      }else await saveCache();
+    }else{
+      ledgerKey=await deriveKey(pass,unb64(lockSalt));
+      const check=await openSeal(lockCheck);
+      if(!check||check.ok!=="rent-receipts-ok") throw new Error("bad");
+    }
+    await rememberKey();
+    $("lockPass").value="";$("lockAgain").value="";
+    lockMsg(lockMode==="create"?"Ledger encrypted.":"");
+    lockMode="unlock";
+  }catch(e){
+    if(lockMode==="create") clearLock(); else forgetKey();
+    paintAccount();
+    lockMsg("That passphrase did not unlock the ledger.",true);
+    return;
+  }
+  await afterUnlock();
+}
+function lockNow(){
+  if(!encOn||!ledgerKey) return;
+  forgetKey();
+  receipts=[];
+  paintAccount();
+  ledger();
+  lockMsg("Ledger locked. Enter the passphrase to open it again.");
+}
+async function turnOffEncryption(){
+  const b=$("decryptBtn");
+  if(b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent="Confirm turn off";setTimeout(()=>{if(b.dataset.confirm==="1"){b.dataset.confirm="";b.textContent="Turn off encryption"}},4000);return}
+  b.dataset.confirm="";b.textContent="Turn off encryption";
+  if(!encOn||!ledgerKey){lockMsg("Unlock the ledger before turning encryption off.",true);return}
+  lockMsg("Turning encryption off…");
+  try{
+    if(shared&&uid){
+      if(receipts.length){
+        const rows=receipts.map(rec=>({id:rec.id,user_id:uid,no:rec.no,date:rec.date||null,payload:rec}));
+        const up=await sb.from("receipts").upsert(rows,{onConflict:"user_id,id"});
+        if(up.error){lockMsg("Couldn't turn encryption off. "+up.error.message,true);return}
+      }
+      const p={};KEEP.forEach(k=>p[k]=$(k).value);
+      encOn=false;
+      const saved=await pushProfile(p);
+      if(saved){encOn=true;lockMsg("Couldn't turn encryption off. "+saved,true);return}
+    }
+    const keep=receipts.slice();
+    clearLock();
+    receipts=keep;
+    store(cacheKey(),receipts);
+    paintAccount();
+    ledger();
+    lockMsg("Encryption is off. Receipt details are readable in this ledger again.");
+  }catch(e){
+    lockMsg("Couldn't turn encryption off.",true);
+  }
+}
+function authError(error){
+  const m=String(error&&error.message||error||"");
+  if(/email logins are disabled|email_provider_disabled/i.test(m)) return "Email sign-in is off in Supabase. Open Authentication, then Sign In / Providers, and turn Email on.";
+  if(/unsupported provider|provider is not enabled|provider_disabled/i.test(m)) return "That sign-in method is off in Supabase. Turn it on under Authentication, then Sign In / Providers.";
+  if(/phone.*disabled|phone_provider_disabled/i.test(m)) return "Phone sign-in is off in Supabase. Turn on Phone and add an SMS provider such as Twilio.";
+  return m;
+}
+function phoneNumber(){
+  const phone=$("authPhone").value.replace(/[^\d+]/g,"");
+  if(!/^\+[1-9]\d{7,14}$/.test(phone)) return {error:"Add the phone number with the country code, like +1 555 010 2244."};
+  return {phone};
 }
 async function signIn(e){
   e.preventDefault();
@@ -354,19 +873,55 @@ async function signIn(e){
   if(fields.error){authMsg(fields.error,true);return}
   authMsg("Signing in…");
   const {error}=await sb.auth.signInWithPassword({email:fields.email,password:fields.password});
-  if(error) authMsg(error.message,true); else authMsg("");
+  if(error) authMsg(authError(error),true); else authMsg("");
 }
 async function signUp(){
   const fields=authFields();
   if(fields.error){authMsg(fields.error,true);return}
   authMsg("Creating the account…");
   const {data,error}=await sb.auth.signUp({email:fields.email,password:fields.password});
-  if(error){authMsg(error.message,true);return}
+  if(error){authMsg(authError(error),true);return}
   if(data.session) authMsg("");
   else authMsg("Check that email for a confirmation link, then sign in.");
 }
+async function providerOn(name){
+  const res=await fetch(supabaseUrl.replace(/\/+$/,"")+"/auth/v1/settings",{headers:{apikey:supabaseKey,Authorization:"Bearer "+supabaseKey}});
+  if(!res.ok) throw new Error("settings");
+  const body=await res.json();
+  return !!(body.external&&body.external[name]);
+}
+async function signInGoogle(){
+  authMsg("Checking Google sign-in…");
+  try{
+    if(!await providerOn("google")){authMsg("Google sign-in is off in Supabase. Open Authentication, then Sign In / Providers, and turn Google on.",true);return}
+  }catch(e){authMsg("Could not ask Supabase whether Google sign-in is on. Try again in a minute.",true);return}
+  authMsg("Opening Google…");
+  const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});
+  if(error) authMsg(authError(error),true);
+}
+async function sendPhoneCode(){
+  const fields=phoneNumber();
+  if(fields.error){authMsg(fields.error,true);return}
+  try{
+    if(!await providerOn("phone")){authMsg("Phone sign-in is off in Supabase. Turn on Phone and add an SMS provider such as Twilio.",true);return}
+  }catch(e){authMsg("Could not ask Supabase whether phone sign-in is on. Try again in a minute.",true);return}
+  authMsg("Sending the code…");
+  const {error}=await sb.auth.signInWithOtp({phone:fields.phone});
+  if(error) authMsg(authError(error),true);
+  else authMsg("If that number can receive texts, the code is on its way.");
+}
+async function verifyPhoneCode(){
+  const fields=phoneNumber();
+  if(fields.error){authMsg(fields.error,true);return}
+  const token=$("authCode").value.trim();
+  if(!/^\d{6}$/.test(token)){authMsg("Enter the 6-digit code from the text.",true);return}
+  authMsg("Checking the code…");
+  const {error}=await sb.auth.verifyOtp({phone:fields.phone,token,type:"sms"});
+  if(error) authMsg(authError(error),true); else authMsg("");
+}
 async function signOut(){
   authMsg("");
+  forgetKey();
   const {error}=await sb.auth.signOut();
   if(error) authMsg(error.message,true);
 }
@@ -374,7 +929,8 @@ async function signOut(){
 async function save(){
   if(saving) return;
   const o=read(),bad=validate(o);if(bad){status(bad,true);return}
-  if(shared&&!uid){status("Sign in to save to the shared ledger.",true);return}
+  if(shared&&!uid){status("Open Settings and sign in to save to the shared ledger.",true);return}
+  if(lockedOut()){status("Open Settings and unlock the ledger before saving.",true);return}
   const dup=receipts.find(r=>r.no===o.no&&r.id!==editingId);if(dup){status("Receipt "+o.no+" already exists. Change the number or open that one from the ledger.",true);return}
   const c=calc(o),rec={...o,total:c.total,paidAmt:c.paid,saved:Date.now()};
   rec.id=editingId||("r"+Date.now());
@@ -385,19 +941,22 @@ async function save(){
   try{
     let profileError="";
     if(shared){
-      const {error}=await sb.from("receipts").upsert(toRow(rec),{onConflict:"user_id,id"});
+      const {error}=await sb.from("receipts").upsert(await toRow(rec),{onConflict:"user_id,id"});
       if(error){
         receipts=prev;
         status(duplicate(error)?"Receipt "+o.no+" already exists in the shared ledger. Change the number or open that one.":"Couldn't save to the shared ledger. "+error.message,true);
         return;
       }
       profileError=await pushProfile(p);
-      store(cacheKey(),receipts);
+      await saveCache();
       store(profileKey(),p);
-    }else if(!store(cacheKey(),receipts)||!store(profileKey(),p)){
-      receipts=prev;
-      status("Couldn't save on this device (storage full or blocked).",true);
-      return;
+    }else{
+      const cached=await saveCache();
+      if(!cached||!store(profileKey(),p)){
+        receipts=prev;
+        status("Couldn't save on this device (storage full or blocked).",true);
+        return;
+      }
     }
     editingId=rec.id;dirtyNo=true;
     ledger();
@@ -409,12 +968,20 @@ async function save(){
   }finally{saving=false}
 }
 
-function newReceipt(){const keep={};KEEP.forEach(k=>keep[k]=$(k).value);F.forEach(k=>{if(!KEEP.includes(k))$(k).value=""});write(keep);if(!$("method").value)$("method").value="Cash";editingId=null;dirtyNo=false;defaults();render();status("")}
+function newReceipt(){const keep={};KEEP.forEach(k=>keep[k]=$(k).value);F.forEach(k=>{if(!KEEP.includes(k))$(k).value=""});write(keep);if(!$("method").value)$("method").value="Cash";applyTemplate(true);editingId=null;dirtyNo=false;defaults();render();status("")}
 
 function ledger(){
   if(shared&&!uid){
     $("hist").hidden=true;$("histBody").innerHTML="";
-    $("ledgerNote").textContent="Sign in above to open the shared ledger.";
+    $("ledgerNote").textContent="Open Settings and sign in to open the shared ledger.";
+    suggest();
+    if(!editingId&&!dirtyNo)$("no").value=nextNo(),render();
+    return;
+  }
+  if(lockedOut()){
+    $("hist").hidden=true;$("histBody").innerHTML="";
+    $("ledgerNote").textContent="Open Settings and unlock the ledger with your passphrase.";
+    suggest();
     if(!editingId&&!dirtyNo)$("no").value=nextNo(),render();
     return;
   }
@@ -424,6 +991,7 @@ function ledger(){
   const empty=shared?"No receipts in the shared ledger yet. A receipt saved here shows up on your other signed-in devices.":"No receipts yet. Saved receipts appear here so you can reopen or re-download them.";
   $("ledgerNote").textContent=list.length?`${list.length} receipt${list.length>1?"s":""} · ${usd(total)} received`:empty;
   $("histBody").innerHTML=list.map(r=>`<tr><td data-l="No.">${esc(r.no)}</td><td data-l="Date">${esc(nice(r.date))}</td><td data-l="Tenant">${esc(r.tenant)}${r.unit?", "+esc(r.unit):""}</td><td data-l="Period">${esc(period(r))}</td><td data-l="Paid" class="num">${usd(r.paidAmt)}</td><td><button class="link" data-open="${esc(r.id)}">Open</button><button class="link del" data-del="${esc(r.id)}">Delete</button></td></tr>`).join("");
+  suggest();
   if(!editingId&&!dirtyNo)$("no").value=nextNo(),render();
 }
 
@@ -436,27 +1004,146 @@ $("histBody").addEventListener("click",async e=>{
       const {error}=await sb.from("receipts").delete().eq("user_id",uid).eq("id",id);
       if(error){b.dataset.confirm="";b.textContent="Delete";status("Couldn't delete that receipt from the shared ledger. "+error.message,true);return}
     }
-    receipts=receipts.filter(r=>r.id!==id);store(cacheKey(),receipts);ledger();
+    receipts=receipts.filter(r=>r.id!==id);await saveCache();ledger();
     if(editingId===id)newReceipt()}
 });
 
-$("f").addEventListener("input",e=>{if(e.target.id==="no")dirtyNo=true;render()});
+$("f").addEventListener("input",e=>{if(e.target.id==="no")dirtyNo=true;applyKnown(e.target.id);render()});
+$("f").addEventListener("change",e=>{applyKnown(e.target.id);render()});
 $("f").addEventListener("submit",e=>{e.preventDefault();save()});
 $("barSave").addEventListener("click",save);
 $("newBtn").addEventListener("click",newReceipt);
+$("seedBtn").addEventListener("click",addSamples);
+const setMsg=(m,err)=>{$("settingsStatus").textContent=m||"";$("settingsStatus").className="status"+(err?" err":"")};
+function fillSettings(){
+  $("theme").value=(chosen.theme==="light"||chosen.theme==="dark")?chosen.theme:"system";
+  if(!blank(chosen.url))$("setUrl").value=chosen.url;
+  if(!blank(chosen.anonKey))$("setKey").value=chosen.anonKey;
+  fillTemplatePick();
+  paintEncrypt();
+}
+function effectivePair(url,anonKey){
+  if(url&&anonKey)return{url,anonKey};
+  return{url:blank(fileCfg.url)?"":String(fileCfg.url).trim(),anonKey:blank(fileCfg.anonKey)?"":String(fileCfg.anonKey).trim()};
+}
+$("theme").addEventListener("change",()=>{
+  applyTheme($("theme").value);
+  const s=load(SET,{})||{};
+  s.theme=$("theme").value;
+  if(blank(s.url))delete s.url;
+  if(blank(s.anonKey))delete s.anonKey;
+  store(SET,s);
+});
+$("saveSettings").addEventListener("click",()=>{
+  const url=$("setUrl").value.trim(),anonKey=$("setKey").value.trim(),theme=$("theme").value;
+  if(secretKey(anonKey)){setMsg("That is the secret key. Paste the publishable or anon key instead.",true);return}
+  if((url&&!anonKey)||(!url&&anonKey)){setMsg("Add both the project URL and the publishable key, or leave both empty.",true);return}
+  const next=effectivePair(url,anonKey);
+  const saved=url&&anonKey?{theme,url,anonKey}:{theme};
+  if(!store(SET,saved)){setMsg("Couldn't save settings in this browser.",true);return}
+  applyTheme(theme);
+  if(next.url!==supabaseUrl||next.anonKey!==supabaseKey){setMsg("Settings saved. Reconnecting…");location.reload();return}
+  setMsg(url?"Settings saved in this browser.":next.url?"Settings saved. Using the default project.":"Settings saved. This copy has no default project yet.");
+});
+$("refreshConn").addEventListener("click",async()=>{
+  const url=$("setUrl").value.trim(),anonKey=$("setKey").value.trim();
+  const pending=(url||anonKey)&&(url!==supabaseUrl||anonKey!==supabaseKey);
+  if(pending){setMsg("Save settings before refreshing a new project.",true);return}
+  setMsg("Checking the connection…");
+  const ok=await checkConnection();
+  if(!ok){setMsg(shared?"The Supabase project did not answer.":"Not connected. Save a project URL and publishable key first.",true);return}
+  if(uid&&lockedOut()){setMsg("Connected. Unlock the ledger with your passphrase.",true);return}
+  if(uid){setMsg("Connected. Refreshing the ledger…");await pullAll();setMsg("Connected. The ledger was refreshed.");return}
+  setMsg("Connected. Sign in below to open the shared ledger.");
+});
+fillSettings();
+$("openSettings").addEventListener("click",()=>{fillTemplatePick();paintEncrypt();$("settingsDialog").showModal()});
+$("closeSettings").addEventListener("click",()=>$("settingsDialog").close());
 $("copyBtn").addEventListener("click",async()=>{const t=asText(read());try{if(native&&P.Share){await P.Share.share({title:"Rent receipt",text:t,dialogTitle:"Send receipt"})}else{await navigator.clipboard.writeText(t);status("Copied. Paste it into a text or email.")}}catch(e){if(!/cancel/i.test(String(e&&e.message||e)))status("Couldn't share the text.",true)}});
 $("authForm").addEventListener("submit",signIn);
 $("signUpBtn").addEventListener("click",signUp);
+$("googleBtn").addEventListener("click",signInGoogle);
+$("sendCodeBtn").addEventListener("click",sendPhoneCode);
+$("verifyCodeBtn").addEventListener("click",verifyPhoneCode);
 $("signOutBtn").addEventListener("click",signOut);
+$("unlockBtn").addEventListener("click",unlockLedger);
+$("encryptBtn").addEventListener("click",showCreateLock);
+$("lockNowBtn").addEventListener("click",lockNow);
+$("decryptBtn").addEventListener("click",turnOffEncryption);
+async function syncTemplates(){
+  fillTemplatePick();
+  if(shared&&uid&&!lockedOut()){
+    const p=load(profileKey(),{})||{};
+    await pushProfile(p);
+  }
+}
+$("tplPick").addEventListener("change",()=>{
+  const t=loadTemplates();
+  writeTemplateForm(t.list.find(x=>x.id===$("tplPick").value)||null);
+  $("tplDelete").hidden=!$("tplPick").value;
+});
+$("tplFill").addEventListener("click",()=>{
+  TPLF.forEach(k=>$(tplId(k)).value=$(k).value);
+  if(!$("tplName").value.trim()) $("tplName").value=$("tenant").value.trim()||$("prop").value.trim()||"Default receipt";
+  tplMsg("Filled from the receipt form. Save the template to keep it.");
+});
+$("tplSave").addEventListener("click",async()=>{
+  const fields=readTemplateForm();
+  if(!fields.name){tplMsg("Add a template name.",true);return}
+  const t=loadTemplates();
+  let id=$("tplPick").value;
+  const existing=t.list.find(x=>x.id===id);
+  if(existing) Object.assign(existing,fields);
+  else{id="t"+Date.now();t.list.push(Object.assign({id},fields));if(!t.activeId)t.activeId=id}
+  if(!saveTemplates(t)){tplMsg("Couldn't save the template on this device.",true);return}
+  $("tplPick").value=id;
+  fillTemplatePick();
+  $("tplPick").value=id;
+  writeTemplateForm(t.list.find(x=>x.id===id));
+  $("tplDelete").hidden=false;
+  if(!editingId&&t.activeId===id){applyTemplate(true);render()}
+  await syncTemplates();
+  tplMsg(t.activeId===id?"Template saved. New receipts will use it.":"Template saved.");
+});
+$("tplUse").addEventListener("click",async()=>{
+  const t=loadTemplates(),id=$("tplPick").value;
+  t.activeId=id;
+  if(!saveTemplates(t)){tplMsg("Couldn't save the template choice on this device.",true);return}
+  fillTemplatePick();
+  if(!editingId){if(id) applyTemplate(true); defaults(); render()}
+  await syncTemplates();
+  tplMsg(id?"This template will fill new receipts.":"New receipts will not use a template.");
+});
+$("tplDelete").addEventListener("click",async()=>{
+  const t=loadTemplates(),id=$("tplPick").value;
+  if(!id) return;
+  t.list=t.list.filter(x=>x.id!==id);
+  if(t.activeId===id) t.activeId="";
+  if(!saveTemplates(t)){tplMsg("Couldn't delete the template.",true);return}
+  fillTemplatePick();
+  await syncTemplates();
+  tplMsg("Template deleted.");
+});
 
 async function boot(){
   defaults();
   render();
+  const health=checkConnection();
   if(!shared){
+    await prepareLock();
+    if(encOn){
+      const unlocked=await restoreKey();
+      if(!unlocked) forgetKey();
+    }
     paintAccount();
+    fillTemplatePick();
     const prof=load(PK,null);if(prof)write(prof);
-    receipts=load(SK,[]);
+    applyTemplate(true);
+    if(lockedOut()){receipts=[];ledger();render();await health;return}
+    receipts=await loadCache();
     ledger();
+    render();
+    await health;
     return;
   }
   $("localNote").hidden=true;
@@ -469,7 +1156,8 @@ async function boot(){
   sb.auth.onAuthStateChange((event,sess)=>{
     if(event==="SIGNED_IN"||event==="SIGNED_OUT"||event==="USER_UPDATED") applySession(sess);
   });
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&uid) schedulePull()});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&uid&&!lockedOut()) schedulePull()});
+  await health;
 }
 boot();
 }

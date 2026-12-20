@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b5d63">
+<title>How Rent Receipts works</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e7eeee);--mute:light-dark(#5b6470,#93a3a6);--rule:light-dark(#dfe3e6,#24353a);--teal:light-dark(#0b5d63,#5cc3c9);--panel:light-dark(#f7f9f9,#111d20)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-left)) 40px}
+h1{font:700 clamp(28px,4vw,40px)/1.05 Georgia,"Noto Serif",serif;margin:0 0 8px}
+.lede{color:var(--mute);margin:0 0 22px}
+.flow{display:grid;gap:0;justify-items:stretch}
+.box{border:1px solid var(--rule);border-radius:12px;background:var(--panel);padding:14px 16px}
+.box b{display:block;color:var(--teal);margin-bottom:4px}
+.box p{margin:0;color:var(--mute);font-size:15px}
+.arrow{justify-self:center;color:var(--teal);font-size:22px;line-height:1;padding:6px 0}
+.split{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:640px){.split{grid-template-columns:1fr 1fr}}
+a.back{display:inline-flex;align-items:center;min-height:44px;margin-top:22px;padding:0 16px;border:1px solid var(--teal);border-radius:8px;color:var(--teal);text-decoration:none;font-weight:600}
+</style>
+<script>
+try{var s=JSON.parse(localStorage.getItem("rentReceipts.settings")||"null");if(s&&(s.theme==="light"||s.theme==="dark"))document.documentElement.dataset.theme=s.theme}catch(e){}
+</script>
+</head>
+<body>
+<main>
+  <h1>How the app works</h1>
+  <p class="lede">A receipt starts on this page. A copy can stay on the device, and a signed-in copy can also live in Supabase so the phones and the computer share one ledger.</p>
+  <div class="flow">
+    <div class="box"><b>1. Sign in</b><p>Open the gear. Sign in with email, Google, or a phone code. The same account on each device opens the same ledger.</p></div>
+    <div class="arrow" aria-hidden="true">↓</div>
+    <div class="box"><b>2. Receipt form</b><p>A template in Settings can already fill the landlord, tenant, property, rent, and signer. Change anything that is different this time. The paper slip on the right updates as you type.</p></div>
+    <div class="arrow" aria-hidden="true">↓</div>
+    <div class="box"><b>3. Save</b><p>Save writes the receipt and gives it the next number. The PDF can be shared or downloaded.</p></div>
+    <div class="arrow" aria-hidden="true">↓</div>
+    <div class="split">
+      <div class="box"><b>4. Local storage</b><p>This browser or phone keeps a copy, so the list can still show if the network drops.</p></div>
+      <div class="box"><b>5. Supabase</b><p>When you are signed in, Save also stores the receipt on Supabase servers. If encryption is on, the receipt details are scrambled first, and another device needs the same account and passphrase to read them.</p></div>
+    </div>
+    <div class="arrow" aria-hidden="true">↓</div>
+    <div class="box"><b>6. Ledger</b><p>The list at the bottom shows the saved receipts. Open one to edit it or download the PDF again.</p></div>
+  </div>
+  <p class="lede" style="margin-top:18px"><a href="security.html">Security and your data</a></p>
+  <a class="back" href="index.html">Back to receipts</a>
+</main>
+</body>
+</html>
