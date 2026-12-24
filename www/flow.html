@@ -29,17 +29,17 @@ try{var s=JSON.parse(localStorage.getItem("rentReceipts.settings")||"null");if(s
 <body>
 <main>
   <h1>How the app works</h1>
-  <p class="lede">A receipt starts on this page. A copy can stay on the device, and a signed-in copy can also live in Supabase so the phones and the computer share one ledger.</p>
+  <p class="lede">A receipt starts on this page. Settings chooses whether the ledger stays in this device's local database or is shared through Supabase. Small settings, such as the theme and that storage choice, stay in this browser's settings store. The ledger itself lives in the local database.</p>
   <div class="flow">
-    <div class="box"><b>1. Sign in</b><p>Open the gear. Sign in with email, Google, or a phone code. The same account on each device opens the same ledger.</p></div>
+    <div class="box"><b>1. Choose where receipts are stored</b><p>Open the gear. Settings is split into sections you can open or skip. The storage switch chooses This device or the shared Supabase ledger. This device keeps the ledger in a local database on this browser or phone. That database is not a server. The shared ledger needs the project details and a sign-in.</p></div>
     <div class="arrow" aria-hidden="true">↓</div>
     <div class="box"><b>2. Receipt form</b><p>A template in Settings can already fill the landlord, tenant, property, rent, and signer. Change anything that is different this time. The paper slip on the right updates as you type.</p></div>
     <div class="arrow" aria-hidden="true">↓</div>
     <div class="box"><b>3. Save</b><p>Save writes the receipt and gives it the next number. The PDF can be shared or downloaded.</p></div>
     <div class="arrow" aria-hidden="true">↓</div>
     <div class="split">
-      <div class="box"><b>4. Local storage</b><p>This browser or phone keeps a copy, so the list can still show if the network drops.</p></div>
-      <div class="box"><b>5. Supabase</b><p>When you are signed in, Save also stores the receipt on Supabase servers. If encryption is on, the receipt details are scrambled first, and another device needs the same account and passphrase to read them.</p></div>
+      <div class="box"><b>4. Local database</b><p>This browser or phone keeps the ledger in IndexedDB, a local database on the device. Save writes there. The ledger list reads from there. The receipts do not pass through a second store on the way. The list still opens if the network drops. Export a backup if you want a JSON file you can keep.</p></div>
+      <div class="box"><b>5. Supabase</b><p>When the shared ledger is on and you are signed in, Save also stores the receipt on Supabase servers. The local database still keeps a copy of that shared ledger. If encryption is on, the receipt details are scrambled first, and another device needs the same account and passphrase to read them.</p></div>
     </div>
     <div class="arrow" aria-hidden="true">↓</div>
     <div class="box"><b>6. Ledger</b><p>The list at the bottom shows the saved receipts. Open one to edit it or download the PDF again.</p></div>

@@ -33,8 +33,13 @@ try{var s=JSON.parse(localStorage.getItem("rentReceipts.settings")||"null");if(s
   <div class="box">
     <ul>
       <li>While you type, the receipt is only on this page.</li>
-      <li>Save keeps a copy in this browser or phone, so the list can still open if the network drops.</li>
-      <li>If you are signed in, Save also sends the receipt to your Supabase project. Supabase stores it on their servers. Another device signed into the same account can download that ledger.</li>
+      <li>Settings chooses where Save stores the ledger: this device's local database, or the shared Supabase ledger.</li>
+      <li>The local database is IndexedDB. It lives in this browser or inside the phone app. It is not a database server, and it does not send the ledger to another machine by itself.</li>
+      <li>Save writes the receipt into that local database. The ledger list reads it back from the same local database. The receipt does not go from the local database into local storage.</li>
+      <li>Local storage still holds small settings, such as the theme, the storage switch, and the saved Supabase project details. The signed-in session also stays there so the shared ledger can reopen.</li>
+      <li>If the shared ledger is on and you are signed in, Save also sends the receipt to your Supabase project. Supabase stores it on their servers. The local database keeps a copy so the list can still open if the network drops. Another device signed into the same account can download that ledger.</li>
+      <li>Older receipts that were kept in local storage are copied into the local database the next time the app opens.</li>
+      <li>Export backup writes a JSON file of the open ledger. That file is readable unless you encrypt it yourself after download. Import backup adds those receipts to the ledger that is open now.</li>
       <li>The PDF is made on the device. Sharing or downloading it puts that file wherever you send or save it.</li>
       <li>The publishable key in the app only names the project. The secret service role key stays in the Supabase dashboard.</li>
     </ul>
@@ -49,7 +54,7 @@ try{var s=JSON.parse(localStorage.getItem("rentReceipts.settings")||"null");if(s
       <li>The app refuses to save a secret service role key.</li>
       <li>Encryption is optional. Open Settings and use Encrypt ledger if you want the tenant, property, amounts, notes, and landlord details scrambled before they are stored. The Table Editor then shows scrambled text for those details.</li>
       <li>The ledger passphrase stays on the device for this browser session. It is not sent to Supabase.</li>
-      <li>A template in Settings can fill the details that usually stay the same. Those template values are stored with the ledger profile.</li>
+      <li>A template in Settings can fill the details that usually stay the same. Those template values are stored with the ledger.</li>
     </ul>
   </div>
 
@@ -65,7 +70,8 @@ try{var s=JSON.parse(localStorage.getItem("rentReceipts.settings")||"null");if(s
       <li>The project owner can still open the Supabase dashboard. Encryption keeps the receipt details scrambled there. It does not hide that a row exists, or hide the receipt number and date.</li>
       <li>This computer can serve the page on the local network or on Tailscale as plain HTTP. The trip from the page to Supabase is still HTTPS. A hosted HTTPS address is the safer public setup.</li>
       <li>Google sign-in and phone codes work only after those methods are turned on in Supabase. A phone code also depends on the text-message company.</li>
-      <li>Clearing the browser, or losing an unlocked device, can remove the local copy. The shared ledger remains in Supabase until those receipts are deleted.</li>
+      <li>Clearing the browser, or losing an unlocked device, can remove the local database. If the shared ledger is on, those receipts remain in Supabase until they are deleted. If the ledger is only on this device, the exported backup is the copy that remains.</li>
+      <li>A backup file holds the receipt details as they were when you exported. Keep that file in a place you trust.</li>
     </ul>
   </div>
 
@@ -74,7 +80,10 @@ try{var s=JSON.parse(localStorage.getItem("rentReceipts.settings")||"null");if(s
     <ul>
       <li>The same account on the computer and the phones opens one ledger and one series of receipt numbers.</li>
       <li>Each account stays separate from every other account.</li>
-      <li>You can keep working from the copy on the device if the network drops. If encryption is on, that copy opens after the ledger has been unlocked once in that session.</li>
+      <li>You can keep the ledger in this device's local database, or share it through Supabase, from the switch in Settings.</li>
+      <li>The local database stays on the device. It does not need a database server.</li>
+      <li>You can keep working from the copy in the local database if the network drops. If encryption is on, that copy opens after the ledger has been unlocked once in that session.</li>
+      <li>Export backup gives you a JSON file you can keep even if you later clear the browser or change phones.</li>
       <li>The secret key is kept out of the app.</li>
       <li>If you turn encryption on, a look at the database table does not show the tenant, the address, or the amount.</li>
     </ul>

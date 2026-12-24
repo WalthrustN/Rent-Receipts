@@ -84,7 +84,18 @@ dialog::backdrop{background:#00000073}
 .dlghead h2{font:700 22px/1.1 Georgia,"Noto Serif",serif;margin:0}
 button.x{width:44px;height:44px;padding:0;font-size:22px;line-height:1}
 dialog a{color:var(--teal)}
-.who[hidden],#authForm[hidden],#localNote[hidden],#lockBox[hidden],#lockAgainWrap[hidden],#encryptBox[hidden],#encryptBtn[hidden],#lockNowBtn[hidden],#decryptBtn[hidden],#tplDelete[hidden]{display:none}
+.who[hidden],#authForm[hidden],#localNote[hidden],#lockBox[hidden],#lockAgainWrap[hidden],#encryptBox[hidden],#encryptBtn[hidden],#lockNowBtn[hidden],#decryptBtn[hidden],#tplDelete[hidden],#importFile[hidden],#storageMode[hidden]{display:none}
+details.set{border:1px solid var(--rule);border-radius:10px;margin:10px 0 0;background:var(--bg)}
+details.set>summary{cursor:pointer;font-weight:600;padding:12px 14px;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none}
+details.set>summary::-webkit-details-marker{display:none}
+details.set>summary::after{content:"▸";color:var(--teal);font-weight:700}
+details.set[open]>summary::after{content:"▾"}
+details.set>.setbody{padding:0 14px 14px}
+.switchrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.switchrow span{font-size:14px;font-weight:500}
+button.switch{width:52px;height:32px;min-height:32px;padding:3px;border-radius:999px;border:1px solid var(--rule);background:color-mix(in srgb,var(--ink) 12%,var(--bg));display:flex;align-items:center;justify-content:flex-start;flex:none}
+button.switch.on{background:var(--teal);border-color:var(--teal);justify-content:flex-end}
+button.switch .knob{width:24px;height:24px;border-radius:50%;background:var(--bg);display:block}
 </style>
 <script>
 try{var s=JSON.parse(localStorage.getItem("rentReceipts.settings")||"null");if(s&&(s.theme==="light"||s.theme==="dark"))document.documentElement.dataset.theme=s.theme}catch(e){}
@@ -108,24 +119,39 @@ try{var s=JSON.parse(localStorage.getItem("rentReceipts.settings")||"null");if(s
       <h2>Settings</h2>
       <button type="button" class="x" id="closeSettings" aria-label="Close">×</button>
     </div>
-    <label>Appearance
-      <select id="theme">
-        <option value="system">Match this browser</option>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-      </select>
-    </label>
-    <label>Supabase project URL<input id="setUrl" type="url" inputmode="url" placeholder="https://xxxx.supabase.co" autocomplete="off" spellcheck="false"></label>
-    <label>Publishable key <small>(anon key)</small><input id="setKey" type="password" autocomplete="off" spellcheck="false"></label>
-    <p class="note">Leave both empty to use this copy's default project. A saved pair stays in this browser and replaces that default. Paste the publishable or anon key. The service_role key stays in the dashboard.</p>
-    <div class="actions">
-      <button type="button" class="primary" id="saveSettings">Save settings</button>
-      <button type="button" id="refreshConn">Refresh connection</button>
-    </div>
-    <div class="status" id="settingsStatus" role="status"></div>
+    <details class="set" id="appearanceBox" open>
+      <summary>Appearance</summary>
+      <div class="setbody">
+        <label>Theme
+          <select id="theme">
+            <option value="system">Match this browser</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
+        <p class="note">This only changes how the app looks on this device.</p>
+      </div>
+    </details>
+    <details class="set" id="storageBox" open>
+      <summary>Where receipts are stored</summary>
+      <div class="setbody">
+        <div class="switchrow">
+          <span>This device</span>
+          <button type="button" class="switch" id="storageToggle" role="switch" aria-checked="false" aria-label="Shared Supabase ledger"><span class="knob"></span></button>
+          <span>Shared ledger</span>
+        </div>
+        <input id="storageMode" type="hidden" value="device">
+        <p class="note" id="storageNote">This device keeps receipts in a local database in this browser or phone. That database stays on this device. Export a backup below if you want a file you can keep.</p>
+        <div class="actions">
+          <button type="button" class="primary" id="saveSettings">Save settings</button>
+        </div>
+        <div class="status" id="settingsStatus" role="status"></div>
+      </div>
+    </details>
     <p class="note"><a href="flow.html">How the app works</a> · <a href="security.html">Security and your data</a></p>
-    <fieldset class="account" id="templateBox">
-      <legend>Templates</legend>
+    <details class="set" id="templateBox">
+      <summary>Templates</summary>
+      <div class="setbody">
       <p class="note">A template fills the receipt when you open the app or start a new receipt. Save the landlord, property, rent, and other details that usually stay the same.</p>
       <label>Saved template
         <select id="tplPick">
@@ -158,9 +184,11 @@ try{var s=JSON.parse(localStorage.getItem("rentReceipts.settings")||"null");if(s
         <button type="button" id="tplDelete" hidden>Delete template</button>
       </div>
       <div class="status" id="tplStatus" role="status"></div>
-    </fieldset>
-    <fieldset class="account" id="encryptBox">
-      <legend>Encryption</legend>
+      </div>
+    </details>
+    <details class="set" id="encryptBox">
+      <summary>Encryption</summary>
+      <div class="setbody">
       <p class="note" id="encryptNote">Encryption is off. Receipt details stay readable in this ledger. Turn it on if you want those details scrambled before they are stored.</p>
       <div id="lockBox" hidden>
         <p class="note" id="lockNote">Create a ledger passphrase. It encrypts the receipt details before they are stored. If you forget it, those receipts cannot be recovered.</p>
@@ -176,9 +204,19 @@ try{var s=JSON.parse(localStorage.getItem("rentReceipts.settings")||"null");if(s
         <button type="button" id="decryptBtn" hidden>Turn off encryption</button>
       </div>
       <div class="status" id="lockStatus" role="status"></div>
-    </fieldset>
-    <fieldset class="account" id="accountBox">
-      <legend>Shared ledger</legend>
+      </div>
+    </details>
+    <details class="set" id="accountBox">
+      <summary>Shared ledger</summary>
+      <div class="setbody">
+      <label>Supabase project URL<input id="setUrl" type="url" inputmode="url" placeholder="https://xxxx.supabase.co" autocomplete="off" spellcheck="false"></label>
+      <label>Publishable key <small>(anon key)</small><input id="setKey" type="password" autocomplete="off" spellcheck="false"></label>
+      <p class="note">Leave both empty to use this copy's default project. A saved pair stays in this browser and replaces that default. Paste the publishable or anon key. The service_role key stays in the dashboard.</p>
+      <div class="actions">
+        <button type="button" class="primary" id="saveConn">Save connection</button>
+        <button type="button" id="refreshConn">Refresh connection</button>
+      </div>
+      <div class="status" id="connSettingsStatus" role="status"></div>
       <p class="note" id="localNote">Not connected, so receipts stay on this device. Add the project URL and publishable key above, then save.</p>
       <form id="authForm" hidden autocomplete="on">
         <p class="note">Use the same account on each phone and on this computer. They share one ledger and one series of receipt numbers. Google and phone codes work only after those methods are turned on in Supabase.</p>
@@ -208,7 +246,20 @@ try{var s=JSON.parse(localStorage.getItem("rentReceipts.settings")||"null");if(s
         <p class="note" id="who"></p>
         <button type="button" id="signOutBtn">Sign out</button>
       </div>
-    </fieldset>
+      </div>
+    </details>
+    <details class="set" id="backupBox">
+      <summary>Backup</summary>
+      <div class="setbody">
+      <p class="note">Export writes a JSON file of this ledger, templates, and landlord details. Import adds those receipts back. If a receipt number already belongs to a different receipt, that imported row is skipped.</p>
+      <div class="actions">
+        <button type="button" class="primary" id="exportBtn">Export backup</button>
+        <button type="button" id="importBtn">Import backup</button>
+      </div>
+      <input id="importFile" type="file" accept="application/json,.json" hidden>
+      <div class="status" id="backupStatus" role="status"></div>
+      </div>
+    </details>
   </dialog>
 
   <div class="grid">
@@ -313,8 +364,75 @@ const nice=s=>{if(!s)return"";const[y,m,d]=s.split("-").map(Number);return new D
 const SK="rentReceipts.v1",PK="rentReceipts.profile",SET="rentReceipts.settings",TPL="rentReceipts.templates";
 const TPLF=["llName","llContact","llAddr","tenant","unit","prop","rent","method","signer","title"];
 const tplId=k=>"tpl"+k.charAt(0).toUpperCase()+k.slice(1);
-const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
-const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const mem=Object.create(null),pending=Object.create(null);
+let dbFailed=false,dbp=null;
+const localOnly=k=>k===SET||String(k||"").indexOf("rentReceipts.auth")===0;
+function openDb(){
+  if(dbp) return dbp;
+  dbp=new Promise((ok,no)=>{
+    if(!window.indexedDB){no(new Error("no-idb"));return}
+    const req=indexedDB.open("rentReceipts",1);
+    req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains("kv")) req.result.createObjectStore("kv")};
+    req.onsuccess=()=>ok(req.result);
+    req.onerror=()=>no(req.error||new Error("idb"));
+  });
+  return dbp;
+}
+function idbReq(mode,fn){
+  return openDb().then(db=>new Promise((ok,no)=>{
+    const tx=db.transaction("kv",mode),store=tx.objectStore("kv"),req=fn(store);
+    tx.oncomplete=()=>ok(req&&req.result);
+    tx.onerror=()=>no(tx.error||new Error("idb"));
+    if(req) req.onerror=()=>no(req.error||new Error("idb"));
+  }));
+}
+async function persistKey(k,v){
+  if(dbFailed){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+  try{await idbReq("readwrite",s=>s.put(v,k));localStorage.removeItem(k);return true}
+  catch(e){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(err){return false}}
+}
+async function dropKey(k){
+  delete mem[k];
+  localStorage.removeItem(k);
+  if(dbFailed) return;
+  try{await idbReq("readwrite",s=>s.delete(k))}catch(e){}
+}
+async function flush(k){
+  if(localOnly(k)) return true;
+  const job=pending[k];
+  if(!job) return true;
+  return await job;
+}
+const load=(k,d)=>{
+  if(localOnly(k)){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
+  if(Object.prototype.hasOwnProperty.call(mem,k)) return mem[k]??d;
+  try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}
+};
+const store=(k,v)=>{
+  if(localOnly(k)){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+  mem[k]=v;
+  pending[k]=persistKey(k,v);
+  return true;
+};
+async function hydrateDb(){
+  try{
+    const db=await openDb();
+    const rows=await new Promise((ok,no)=>{
+      const tx=db.transaction("kv","readonly"),req=tx.objectStore("kv").openCursor(),out={};
+      req.onsuccess=()=>{const cur=req.result;if(!cur){ok(out);return}out[cur.key]=cur.value;cur.continue()};
+      req.onerror=()=>no(req.error);
+    });
+    Object.keys(rows).forEach(k=>{mem[k]=rows[k]});
+  }catch(e){dbFailed=true}
+  const keys=[];
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&!localOnly(k)&&k.indexOf("rentReceipts.")===0) keys.push(k)}
+  for(const k of keys){
+    if(!Object.prototype.hasOwnProperty.call(mem,k)){
+      try{mem[k]=JSON.parse(localStorage.getItem(k))}catch(e){continue}
+    }
+    if(!dbFailed) await persistKey(k,mem[k]);
+  }
+}
 function applyTheme(theme){if(theme==="light"||theme==="dark")document.documentElement.dataset.theme=theme;else delete document.documentElement.dataset.theme}
 function secretKey(key){
   if(/^sb_secret_/i.test(key))return true;
@@ -326,19 +444,21 @@ const fileCfg=window.RENT_RECEIPTS_SUPABASE||{};
 const savedCfg=load(SET,null)||{};
 const blank=v=>!String(v||"").trim()||/YOUR_PROJECT|YOUR_ANON/i.test(String(v));
 const useSaved=!blank(savedCfg.url)&&!blank(savedCfg.anonKey);
-const chosen={theme:savedCfg.theme||"system",url:useSaved?savedCfg.url:fileCfg.url||"",anonKey:useSaved?savedCfg.anonKey:fileCfg.anonKey||""};
+const savedStorage=savedCfg.storage==="device"||savedCfg.storage==="cloud"?savedCfg.storage:"";
+const chosen={theme:savedCfg.theme||"system",url:useSaved?savedCfg.url:fileCfg.url||"",anonKey:useSaved?savedCfg.anonKey:fileCfg.anonKey||"",storage:savedStorage};
 applyTheme(chosen.theme||"system");
 const supabaseUrl=String(chosen.url||"").trim(),supabaseKey=String(chosen.anonKey||"").trim();
 const placeholder=/YOUR_PROJECT|YOUR_ANON/i.test(supabaseUrl+supabaseKey);
 let sb=null,shared=false,uid=null,sessionEmail="",channel=null,pullGen=0,pullTimer=0,saving=false;
 let ledgerKey=null,lockSalt="",lockCheck=null,lockMode="create",encOn=false;
 let receipts=[],editingId=null,dirtyNo=false;
-if(supabaseUrl&&supabaseKey&&!placeholder&&window.rentReceiptsCreateClient){
+if(chosen.storage!=="device"&&supabaseUrl&&supabaseKey&&!placeholder&&window.rentReceiptsCreateClient){
   try{
     sb=window.rentReceiptsCreateClient(supabaseUrl,supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"rentReceipts.auth"}});
     shared=true;
   }catch(e){shared=false}
 }
+chosen.storage=chosen.storage||(shared?"cloud":"device");
 const cacheKey=()=>shared&&uid?SK+"."+uid:SK;
 const profileKey=()=>shared&&uid?PK+"."+uid:PK;
 const migKey=()=>"rentReceipts.migrated."+uid;
@@ -379,7 +499,7 @@ function forgetKey(){
 }
 function clearLock(){
   forgetKey();lockSalt="";lockCheck=null;encOn=false;
-  localStorage.removeItem(lockMetaKey());
+  dropKey(lockMetaKey());
 }
 function readLockMeta(){
   const meta=load(lockMetaKey(),null);
@@ -387,7 +507,7 @@ function readLockMeta(){
   return false;
 }
 function writeLockMeta(){
-  if(!encOn||!lockSalt||!lockCheck){localStorage.removeItem(lockMetaKey());return}
+  if(!encOn||!lockSalt||!lockCheck){dropKey(lockMetaKey());return}
   store(lockMetaKey(),{enc:1,salt:lockSalt,check:lockCheck});
 }
 async function toRow(rec){
@@ -400,9 +520,12 @@ async function normalize(row){
   return Object.assign({},p,{id:row.id||p.id,no:row.no||p.no,date:row.date||p.date||""});
 }
 async function saveCache(){
-  if(!(encOn&&ledgerKey)) return store(cacheKey(),receipts);
-  const packed=await Promise.all(receipts.map(async r=>({id:r.id,no:r.no,date:r.date,payload:await seal(r)})));
-  return store(cacheKey(),packed);
+  if(!(encOn&&ledgerKey)) store(cacheKey(),receipts);
+  else{
+    const packed=await Promise.all(receipts.map(async r=>({id:r.id,no:r.no,date:r.date,payload:await seal(r)})));
+    store(cacheKey(),packed);
+  }
+  return flush(cacheKey());
 }
 async function loadCache(){
   const raw=load(cacheKey(),[])||[];
@@ -420,6 +543,7 @@ function loadTemplates(){
   return{activeId:t.activeId||"",list:t.list.filter(x=>x&&x.id)};
 }
 function saveTemplates(t){return store(templatesKey(),t||emptyTemplates())}
+async function saveTemplatesNow(t){saveTemplates(t);return flush(templatesKey())}
 function activeTemplate(){
   const t=loadTemplates();
   return t.list.find(x=>x.id===t.activeId)||null;
@@ -453,9 +577,96 @@ function duplicate(error){return !!(error&&(error.code==="23505"||/duplicate key
 const Cap=window.Capacitor,P=Cap&&Cap.Plugins||{};
 const native=!!(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform());
 const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=no;r.readAsDataURL(blob)});
-async function sharePdf(name,blob){
-  if(native&&P.Filesystem&&P.Share){const w=await P.Filesystem.writeFile({path:name,data:await b64(blob),directory:"CACHE"});await P.Share.share({title:name,dialogTitle:"Send or save receipt",files:[w.uri]});return}
+async function shareBlob(name,blob,dialogTitle){
+  if(native&&P.Filesystem&&P.Share){const w=await P.Filesystem.writeFile({path:name,data:await b64(blob),directory:"CACHE"});await P.Share.share({title:name,dialogTitle:dialogTitle||"Send or save file",files:[w.uri]});return}
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+async function sharePdf(name,blob){return shareBlob(name,blob,"Send or save receipt")}
+const backupMsg=(m,err)=>{$("backupStatus").textContent=m||"";$("backupStatus").className="status"+(err?" err":"")};
+function backupName(){const d=new Date();return "rent-receipts-backup-"+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+".json"}
+function paintStorageNote(){
+  const mode=$("storageMode")?$("storageMode").value:chosen.storage;
+  $("storageNote").textContent=mode==="cloud"?"The shared ledger needs the project details and a sign-in. This device still keeps a copy in its local database so the list can open if the network drops.":"This device keeps receipts in a local database in this browser or phone. That database stays on this device and does not go to a server. The shared ledger stays off until you switch it back on. Export a backup below if you want a file you can keep.";
+}
+function currentSettings(){
+  const s=load(SET,{})||{};
+  s.theme=$("theme")?$("theme").value:chosen.theme;
+  s.storage=chosen.storage;
+  return s;
+}
+async function keepDeviceCopy(){
+  if(lockedOut()) throw new Error("locked");
+  if(encOn&&ledgerKey){
+    const packed=await Promise.all(receipts.map(async r=>({id:r.id,no:r.no,date:r.date,payload:await seal(r)})));
+    if(!store(SK,packed)||!(await flush(SK))) throw new Error("store");
+    store("rentReceipts.lockmeta",{enc:1,salt:lockSalt,check:lockCheck});
+    await flush("rentReceipts.lockmeta");
+  }else if(!store(SK,receipts)||!(await flush(SK))) throw new Error("store");
+  const profile=load(profileKey(),null);
+  if(profile){store(PK,profile);await flush(PK)}
+  store(TPL,loadTemplates());
+  await flush(TPL);
+}
+function readBackup(data){
+  const list=Array.isArray(data)?data:data&&Array.isArray(data.receipts)?data.receipts:null;
+  if(!list) throw new Error("That file is not a Rent Receipts backup.");
+  if(list.some(row=>row&&sealed(row.payload)&&!row.tenant)) throw new Error("That backup is still encrypted. Unlock the ledger and export it again from Settings.");
+  const receiptsIn=list.map(row=>{
+    const src=row&&row.payload&&!row.tenant&&typeof row.payload==="object"?Object.assign({},row.payload,{id:row.id||row.payload.id,no:row.no||row.payload.no,date:row.date||row.payload.date}):row;
+    if(!src||!src.no) return null;
+    const rec=Object.assign({},src);
+    if(!rec.id) rec.id="r"+Date.now()+Math.random().toString(16).slice(2);
+    rec.date=rec.date||"";
+    return rec;
+  }).filter(Boolean);
+  return{receipts:receiptsIn,profile:data&&data.profile||null,templates:data&&data.templates&&Array.isArray(data.templates.list)?data.templates:null};
+}
+async function exportBackup(){
+  if(shared&&!uid){backupMsg("Sign in before exporting the shared ledger.",true);return}
+  if(lockedOut()){backupMsg("Unlock the ledger before exporting a backup.",true);return}
+  const payload={app:"rent-receipts",version:1,exportedAt:new Date().toISOString(),storage:shared?"cloud":"device",receipts,profile:load(profileKey(),{})||{},templates:loadTemplates()};
+  try{
+    await shareBlob(backupName(),new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),"Send or save backup");
+    backupMsg(receipts.length?"Backup ready. Keep that JSON file somewhere safe.":"Backup ready. This ledger has no receipts yet.");
+  }catch(e){if(!/cancel/i.test(String(e&&e.message||e))) backupMsg("Couldn't export the backup.",true)}
+}
+async function importBackupFile(file){
+  if(!file) return;
+  if(shared&&!uid){backupMsg("Sign in before importing into the shared ledger.",true);return}
+  if(lockedOut()){backupMsg("Unlock the ledger before importing a backup.",true);return}
+  backupMsg("Reading the backup…");
+  let backup;
+  try{backup=readBackup(JSON.parse(await file.text()))}
+  catch(e){backupMsg(e&&e.message?e.message:"That file could not be read as a backup.",true);return}
+  const next=receipts.slice(),changed=[];
+  let added=0,updated=0,skipped=0;
+  backup.receipts.forEach(rec=>{
+    const idAt=next.findIndex(r=>r.id===rec.id);
+    const noHit=next.find(r=>r.no===rec.no&&r.id!==rec.id);
+    if(noHit){skipped++;return}
+    if(idAt>=0){next[idAt]=rec;updated++}else{next.push(rec);added++}
+    changed.push(rec);
+  });
+  if(!changed.length){backupMsg(skipped?"Those receipt numbers are already in this ledger.":"That backup has no receipts to import.",!!skipped);return}
+  const prev=receipts;
+  receipts=next;
+  try{
+    if(shared){
+      const up=await sb.from("receipts").upsert(await Promise.all(changed.map(toRow)),{onConflict:"user_id,id"});
+      if(up.error){receipts=prev;backupMsg(duplicate(up.error)?"A receipt number in that backup already exists in the shared ledger.":"Couldn't import into the shared ledger. "+up.error.message,true);return}
+    }
+    if(backup.templates) await saveTemplatesNow(backup.templates);
+    if(backup.profile){store(profileKey(),backup.profile);await flush(profileKey())}
+    if(!(await saveCache())){receipts=prev;backupMsg("Couldn't save the imported receipts on this device.",true);return}
+    if(shared&&backup.profile) await pushProfile(backup.profile);
+  }catch(e){receipts=prev;backupMsg("Couldn't import that backup.",true);return}
+  fillTemplatePick();
+  ledger();
+  const bits=[];
+  if(added) bits.push(added+" added");
+  if(updated) bits.push(updated+" updated");
+  if(skipped) bits.push(skipped+" skipped");
+  backupMsg("Imported backup: "+bits.join(", ")+".");
+}
 
 const read=()=>{const o={};F.forEach(k=>o[k]=$(k).value.trim());return o};
 const write=o=>F.forEach(k=>{if(o[k]!==undefined)$(k).value=o[k]});
@@ -606,11 +817,12 @@ async function ensureProfile(){
     fillTemplatePick();
     return;
   }
-  if(localStorage.getItem(migKey()+"p")) return;
+  if(load(migKey()+"p",null)) return;
   const cached=load(PK,null);
   if(!cached) return;
   await pushProfile(cached);
-  localStorage.setItem(migKey()+"p","1");
+  store(migKey()+"p",1);
+  await flush(migKey()+"p");
   if(formUntouched()&&!$("llName").value) write(cached);
 }
 async function pullAll(){
@@ -620,7 +832,7 @@ async function pullAll(){
   if(gen!==pullGen||uid!==mine) return;
   if(recRes.error){status("Couldn't reach the shared ledger. "+recRes.error.message,true);return}
   let rows=recRes.data||[];
-  if(!rows.length&&!localStorage.getItem(migKey())){
+  if(!rows.length&&!load(migKey(),null)){
     const legacy=(load(SK,[])||[]).filter(r=>r&&r.no);
     if(legacy.length){
       legacy.forEach(r=>{if(!r.id) r.id="r"+(r.saved||Date.now())});
@@ -633,7 +845,8 @@ async function pullAll(){
       rows=recRes.data||[];
       if(!rows.length){status("Couldn't read the receipts back from the shared ledger.",true);return}
     }
-    localStorage.setItem(migKey(),"1");
+    store(migKey(),1);
+    await flush(migKey());
   }
   try{receipts=await Promise.all(rows.map(normalize))}
   catch(e){forgetKey();paintAccount();status("The ledger passphrase did not unlock these receipts.",true);ledger();return}
@@ -659,11 +872,12 @@ function subscribe(){
 function paintBadge(state){
   const b=$("connBadge");
   if(state==="checking"){b.textContent="Checking…";b.className="badge";return}
+  if(state==="local"){b.textContent="On this device";b.className="badge on";return}
   if(state==="on"){b.textContent="Connected";b.className="badge on";return}
   b.textContent="Not connected";b.className="badge off";
 }
 async function checkConnection(){
-  if(!shared||!sb){paintBadge("off");return false}
+  if(!shared||!sb){paintBadge("local");return false}
   paintBadge("checking");
   let ok=false;
   try{
@@ -675,9 +889,11 @@ async function checkConnection(){
 }
 function paintAccount(){
   $("localNote").hidden=shared;
+  $("localNote").textContent=chosen.storage==="device"?"This device is storing the ledger in its local database. Turn on the shared ledger switch above if you want the phones and this computer to share one list.":"Not connected, so receipts stay in this device's local database. Add the project URL and publishable key above, then save.";
   $("authForm").hidden=!shared||!!uid;
   $("sessionLine").hidden=!shared||!uid;
   if(uid) $("who").textContent="Signed in as "+sessionEmail+". This ledger is shared with your other devices.";
+  paintStorageNote();
   paintEncrypt();
 }
 function paintEncrypt(){
@@ -848,6 +1064,7 @@ async function turnOffEncryption(){
     clearLock();
     receipts=keep;
     store(cacheKey(),receipts);
+    await flush(cacheKey());
     paintAccount();
     ledger();
     lockMsg("Encryption is off. Receipt details are readable in this ledger again.");
@@ -950,9 +1167,11 @@ async function save(){
       profileError=await pushProfile(p);
       await saveCache();
       store(profileKey(),p);
+      await flush(profileKey());
     }else{
       const cached=await saveCache();
-      if(!cached||!store(profileKey(),p)){
+      store(profileKey(),p);
+      if(!cached||!(await flush(profileKey()))){
         receipts=prev;
         status("Couldn't save on this device (storage full or blocked).",true);
         return;
@@ -1014,9 +1233,17 @@ $("f").addEventListener("submit",e=>{e.preventDefault();save()});
 $("barSave").addEventListener("click",save);
 $("newBtn").addEventListener("click",newReceipt);
 $("seedBtn").addEventListener("click",addSamples);
-const setMsg=(m,err)=>{$("settingsStatus").textContent=m||"";$("settingsStatus").className="status"+(err?" err":"")};
+const setMsg=(m,err)=>{["settingsStatus","connSettingsStatus"].forEach(id=>{if($(id)){$(id).textContent=m||"";$(id).className="status"+(err?" err":"")}})};
+function setStorageMode(mode){
+  const cloud=mode==="cloud";
+  $("storageMode").value=cloud?"cloud":"device";
+  $("storageToggle").classList.toggle("on",cloud);
+  $("storageToggle").setAttribute("aria-checked",cloud?"true":"false");
+  paintStorageNote();
+}
 function fillSettings(){
   $("theme").value=(chosen.theme==="light"||chosen.theme==="dark")?chosen.theme:"system";
+  setStorageMode(chosen.storage==="cloud"?"cloud":"device");
   if(!blank(chosen.url))$("setUrl").value=chosen.url;
   if(!blank(chosen.anonKey))$("setKey").value=chosen.anonKey;
   fillTemplatePick();
@@ -1028,36 +1255,48 @@ function effectivePair(url,anonKey){
 }
 $("theme").addEventListener("change",()=>{
   applyTheme($("theme").value);
-  const s=load(SET,{})||{};
+  const s=currentSettings();
   s.theme=$("theme").value;
-  if(blank(s.url))delete s.url;
-  if(blank(s.anonKey))delete s.anonKey;
   store(SET,s);
 });
-$("saveSettings").addEventListener("click",()=>{
-  const url=$("setUrl").value.trim(),anonKey=$("setKey").value.trim(),theme=$("theme").value;
+$("storageToggle").addEventListener("click",()=>setStorageMode($("storageMode").value==="cloud"?"device":"cloud"));
+async function saveSettings(){
+
+  const url=$("setUrl").value.trim(),anonKey=$("setKey").value.trim(),theme=$("theme").value,storage=$("storageMode").value==="cloud"?"cloud":"device";
   if(secretKey(anonKey)){setMsg("That is the secret key. Paste the publishable or anon key instead.",true);return}
   if((url&&!anonKey)||(!url&&anonKey)){setMsg("Add both the project URL and the publishable key, or leave both empty.",true);return}
   const next=effectivePair(url,anonKey);
-  const saved=url&&anonKey?{theme,url,anonKey}:{theme};
+  if(storage==="cloud"&&(blank(next.url)||blank(next.anonKey))){setMsg("Add the project URL and publishable key before using the shared ledger.",true);return}
+  if(storage==="device"&&shared&&uid&&lockedOut()){setMsg("Unlock the ledger before switching to this device.",true);return}
+  const saved=url&&anonKey?{theme,storage,url,anonKey}:{theme,storage};
+  if(storage==="device"&&shared&&uid){
+    try{await keepDeviceCopy()}
+    catch(e){setMsg(e&&e.message==="locked"?"Unlock the ledger before switching to this device.":"Couldn't copy the shared ledger onto this device.",true);return}
+  }
   if(!store(SET,saved)){setMsg("Couldn't save settings in this browser.",true);return}
   applyTheme(theme);
-  if(next.url!==supabaseUrl||next.anonKey!==supabaseKey){setMsg("Settings saved. Reconnecting…");location.reload();return}
-  setMsg(url?"Settings saved in this browser.":next.url?"Settings saved. Using the default project.":"Settings saved. This copy has no default project yet.");
-});
+  chosen.storage=storage;
+  if(storage!==(shared?"cloud":"device")||next.url!==supabaseUrl||next.anonKey!==supabaseKey){setMsg("Settings saved. Reloading…");location.reload();return}
+  setMsg(storage==="device"?"Settings saved. Receipts stay in this device's local database.":url?"Settings saved in this browser.":next.url?"Settings saved. Using the default project.":"Settings saved. This copy has no default project yet.");
+}
+$("saveSettings").addEventListener("click",saveSettings);
+$("saveConn").addEventListener("click",saveSettings);
 $("refreshConn").addEventListener("click",async()=>{
   const url=$("setUrl").value.trim(),anonKey=$("setKey").value.trim();
   const pending=(url||anonKey)&&(url!==supabaseUrl||anonKey!==supabaseKey);
   if(pending){setMsg("Save settings before refreshing a new project.",true);return}
   setMsg("Checking the connection…");
   const ok=await checkConnection();
-  if(!ok){setMsg(shared?"The Supabase project did not answer.":"Not connected. Save a project URL and publishable key first.",true);return}
+  if(!ok){setMsg(shared?"The Supabase project did not answer.":chosen.storage==="device"?"Receipts are stored on this device. Switch to the shared ledger if you want to check Supabase.":"Not connected. Save a project URL and publishable key first.",true);return}
   if(uid&&lockedOut()){setMsg("Connected. Unlock the ledger with your passphrase.",true);return}
   if(uid){setMsg("Connected. Refreshing the ledger…");await pullAll();setMsg("Connected. The ledger was refreshed.");return}
   setMsg("Connected. Sign in below to open the shared ledger.");
 });
 fillSettings();
-$("openSettings").addEventListener("click",()=>{fillTemplatePick();paintEncrypt();$("settingsDialog").showModal()});
+$("openSettings").addEventListener("click",()=>{fillSettings();$("settingsDialog").showModal()});
+$("exportBtn").addEventListener("click",exportBackup);
+$("importBtn").addEventListener("click",()=>$("importFile").click());
+$("importFile").addEventListener("change",async e=>{const file=e.target.files&&e.target.files[0];e.target.value="";await importBackupFile(file)});
 $("closeSettings").addEventListener("click",()=>$("settingsDialog").close());
 $("copyBtn").addEventListener("click",async()=>{const t=asText(read());try{if(native&&P.Share){await P.Share.share({title:"Rent receipt",text:t,dialogTitle:"Send receipt"})}else{await navigator.clipboard.writeText(t);status("Copied. Paste it into a text or email.")}}catch(e){if(!/cancel/i.test(String(e&&e.message||e)))status("Couldn't share the text.",true)}});
 $("authForm").addEventListener("submit",signIn);
@@ -1095,7 +1334,7 @@ $("tplSave").addEventListener("click",async()=>{
   const existing=t.list.find(x=>x.id===id);
   if(existing) Object.assign(existing,fields);
   else{id="t"+Date.now();t.list.push(Object.assign({id},fields));if(!t.activeId)t.activeId=id}
-  if(!saveTemplates(t)){tplMsg("Couldn't save the template on this device.",true);return}
+  if(!await saveTemplatesNow(t)){tplMsg("Couldn't save the template on this device.",true);return}
   $("tplPick").value=id;
   fillTemplatePick();
   $("tplPick").value=id;
@@ -1108,7 +1347,7 @@ $("tplSave").addEventListener("click",async()=>{
 $("tplUse").addEventListener("click",async()=>{
   const t=loadTemplates(),id=$("tplPick").value;
   t.activeId=id;
-  if(!saveTemplates(t)){tplMsg("Couldn't save the template choice on this device.",true);return}
+  if(!await saveTemplatesNow(t)){tplMsg("Couldn't save the template choice on this device.",true);return}
   fillTemplatePick();
   if(!editingId){if(id) applyTemplate(true); defaults(); render()}
   await syncTemplates();
@@ -1119,7 +1358,7 @@ $("tplDelete").addEventListener("click",async()=>{
   if(!id) return;
   t.list=t.list.filter(x=>x.id!==id);
   if(t.activeId===id) t.activeId="";
-  if(!saveTemplates(t)){tplMsg("Couldn't delete the template.",true);return}
+  if(!await saveTemplatesNow(t)){tplMsg("Couldn't delete the template.",true);return}
   fillTemplatePick();
   await syncTemplates();
   tplMsg("Template deleted.");
@@ -1128,6 +1367,8 @@ $("tplDelete").addEventListener("click",async()=>{
 async function boot(){
   defaults();
   render();
+  await hydrateDb();
+  fillTemplatePick();
   const health=checkConnection();
   if(!shared){
     await prepareLock();
@@ -1146,9 +1387,7 @@ async function boot(){
     await health;
     return;
   }
-  $("localNote").hidden=true;
-  $("authForm").hidden=true;
-  $("sessionLine").hidden=true;
+  paintAccount();
   $("ledgerNote").textContent="Loading the shared ledger…";
   const {data,error}=await sb.auth.getSession();
   if(error) status(error.message,true);
